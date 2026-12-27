@@ -2,7 +2,7 @@
 
 **Draw two beats. Play everything between them.** Pulsefold is a browser instrument that turns two drum patterns into an editable loop. Each hit has its own intensity as you move the fader. Send the whole composition as a link or print a poster someone can scan and remix.
 
-[**Play Pulsefold**](https://escapist001.github.io/pulsefold/) · [Русская версия](docs/ru.md) · [Design system](DESIGN.md) · [Builds and tests](https://github.com/escapist001/pulsefold/actions/workflows/pages.yml)
+[**Play Pulsefold**](https://escapist001.github.io/pulsefold/) · [Demo video and sample files](https://github.com/escapist001/pulsefold/releases/latest) · [Русская версия](docs/ru.md) · [Design system](DESIGN.md) · [Builds and tests](https://github.com/escapist001/pulsefold/actions/workflows/pages.yml)
 
 [![Pulsefold playing surface showing the five rings of Solar Drift, a five-channel mixer and the A/B blend control](public/preview.jpg)](https://escapist001.github.io/pulsefold/)
 
@@ -19,7 +19,7 @@ Try a different starting point with [Glass Harbor · 86 BPM](https://escapist001
 
 ![The five rings lifted apart in 3D, showing the stepped carriers and metal supports](docs/layers.jpg)
 
-Switch on **3D**, then use the layers button to pull the instrument apart. Pad picking follows the position of each ring during the transition. A flat editing surface stays available if WebGL is unavailable. The [mobile layout](docs/mobile.jpg) stacks the instrument and mixer.
+Switch on **3D**, then use the layers button to pull the instrument apart. Pad picking follows the position of each ring during the transition. A software renderer uses a smaller mesh and direct lighting. Browsers without WebGL get a flat editing surface. The [mobile layout](docs/mobile.jpg) stacks the instrument and mixer.
 
 | Subsystem | How it works |
 | --- | --- |

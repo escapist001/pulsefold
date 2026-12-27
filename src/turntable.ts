@@ -4,7 +4,7 @@ import { locate, padAngle, radius, pitch, playKey, type WheelState, type Wheel }
 
 // Все размеры в координатах разметки 600 × 600. Клавиши моделируются один раз
 // для каждого радиуса, затем повторяются вокруг оси механизма.
-function keyShape(r: number) {
+function keyShape(r: number, light: boolean) {
   const s = new T.Shape()
   const inside = r - 14,
     outside = r + 14
@@ -45,8 +45,8 @@ function keyShape(r: number) {
     depth: 5,
     bevelThickness: 2.6,
     bevelSize: 1.85,
-    bevelSegments: 5,
-    curveSegments: 12,
+    bevelSegments: light ? 2 : 5,
+    curveSegments: light ? 4 : 12,
   })
   // Плавная выпуклость лицевой стороны даёт блик на покатых гранях каждой клавиши.
   const p = geometry.attributes.position
@@ -101,13 +101,25 @@ export function createWheel(canvas: HTMLCanvasElement, onLoss: () => void): Whee
   const camera = new T.OrthographicCamera(-300, 300, 300, -300, 1, 2000)
   camera.position.z = 1050
   camera.updateMatrixWorld()
-  const env = new T.PMREMGenerator(renderer)
-  const room = new RoomEnvironment()
-  const reflection = env.fromScene(room, 0.04)
-  scene.environment = reflection.texture
-  scene.environmentIntensity = 0.29
-  room.dispose()
-  env.dispose()
+  // Виртуальная видеокарта выполняет шейдеры на процессоре. Дорогие отражения
+  // в этом случае мешают даже клику по клавише. Сохраняем геометрию, наклон
+  // и раздвижение колец, но заменяем отражение помещения простым бликом.
+  const info = gl.getExtension('WEBGL_debug_renderer_info')
+  const software =
+    !!info &&
+    /swiftshader|llvmpipe|software rasterizer|softpipe|microsoft basic render/i.test(
+      String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)),
+    )
+  let reflection: T.WebGLRenderTarget | undefined
+  if (!software) {
+    const env = new T.PMREMGenerator(renderer)
+    const room = new RoomEnvironment()
+    reflection = env.fromScene(room, 0.04)
+    scene.environment = reflection.texture
+    scene.environmentIntensity = 0.29
+    room.dispose()
+    env.dispose()
+  }
   const deck = new T.Group()
   scene.add(deck)
   const keyLight = new T.DirectionalLight(0xfffbf6, 2.4)
@@ -119,8 +131,11 @@ export function createWheel(canvas: HTMLCanvasElement, onLoss: () => void): Whee
   const bounce = new T.DirectionalLight(0xc9d8f8, 0)
   bounce.position.set(45, -365, 160)
   scene.add(keyLight, edgeLight, strip, bounce, new T.HemisphereLight(0xffffff, 0x939ba8, 0.37))
-  const matte = (color: string, metalness = 0, roughness = 0.5) =>
-    new T.MeshStandardMaterial({ color, metalness, roughness })
+  type Finish = T.MeshStandardMaterial | T.MeshPhongMaterial
+  const matte = (color: string, metalness = 0, roughness = 0.5): Finish =>
+    software
+      ? new T.MeshPhongMaterial({ color, shininess: Math.round(75 * (1 - roughness)), specular: 0x202020 })
+      : new T.MeshStandardMaterial({ color, metalness, roughness })
   const black = matte('#09090c', 0.75, 0.7)
   const steel = matte('#b1b5b7', 0.78, 0.24)
   const graphite = matte('#45474a', 0.58, 0.42)
@@ -139,8 +154,9 @@ export function createWheel(canvas: HTMLCanvasElement, onLoss: () => void): Whee
   const loader = new T.TextureLoader()
   // Полные карты загружаются после первого кадра. На небольших экранах
   // достаточно их уменьшенных копий, так мы бережём память видеочипа.
-  const coarse = matchMedia('(max-width: 760px)').matches || renderer.capabilities.maxTextureSize < 4096
-  function mapTo(name: string, material: T.MeshStandardMaterial) {
+  const coarse =
+    software || matchMedia('(max-width: 760px)').matches || renderer.capabilities.maxTextureSize < 4096
+  function mapTo(name: string, material: Finish) {
     function load(high: boolean) {
       loader.load(import.meta.env.BASE_URL + name + (high ? '-4k' : '') + '.webp', (texture) => {
         if (dead) {
@@ -168,7 +184,7 @@ export function createWheel(canvas: HTMLCanvasElement, onLoss: () => void): Whee
   function lathe(profile: number[][], material: T.Material, parent: T.Object3D = deck) {
     const geo = new T.LatheGeometry(
       profile.map(([r, z]) => new T.Vector2(r, z)),
-      192,
+      software ? 96 : 192,
     )
     geo.rotateX(Math.PI / 2)
     const p = geo.attributes.position,
@@ -248,7 +264,7 @@ export function createWheel(canvas: HTMLCanvasElement, onLoss: () => void): Whee
     ],
     new T.MeshBasicMaterial({ map: scale, transparent: true, side: T.DoubleSide, depthWrite: false }),
   )
-  const cellMeshes: T.Mesh<T.ExtrudeGeometry, T.MeshStandardMaterial>[] = []
+  const cellMeshes: T.Mesh<T.ExtrudeGeometry, Finish>[] = []
   const carriers: T.Group[] = []
   const backing = matte('#606266', 0.5, 0.4)
   const lip = matte('#30343b', 0.42, 0.51)
@@ -267,7 +283,7 @@ export function createWheel(canvas: HTMLCanvasElement, onLoss: () => void): Whee
   const pigments = [new T.Color(), new T.Color(), new T.Color(), new T.Color(), new T.Color()]
   for (let row = 0; row < 5; row++) {
     const r = radius(row)
-    const geometry = keyShape(r)
+    const geometry = keyShape(r, software)
     // Кольцо с кнопками, держатель и световод под ним образуют одну дорожку.
     const carrier = new T.Group()
     deck.add(carrier)
@@ -510,7 +526,7 @@ export function createWheel(canvas: HTMLCanvasElement, onLoss: () => void): Whee
       const off = hover ? light : live ? current : base
       m.color.copy(off).lerp(color, power)
       m.emissive.copy(color).multiplyScalar(power * (live ? 0.66 : hover ? 0.44 : 0.23))
-      m.roughness = power > 0 ? 0.32 : 0.54
+      if ('roughness' in m) m.roughness = power > 0 ? 0.32 : 0.54
       key.position.z = approach(key.position.z, state.down === i ? -4 : hover ? 1.8 : 0, 34)
       markings[i].visible = data.level === 2
     }
@@ -527,7 +543,9 @@ export function createWheel(canvas: HTMLCanvasElement, onLoss: () => void): Whee
     if (moving) draw()
   }
   function resize() {
-    const size = Math.round(canvas.clientWidth * Math.min(Math.max(devicePixelRatio || 1, 1.75), 2.5))
+    const size = Math.round(
+      canvas.clientWidth * (software ? 1 : Math.min(Math.max(devicePixelRatio || 1, 1.75), 2.5)),
+    )
     if (size > 0) {
       renderer.setSize(size, size, false)
       draw()
@@ -574,7 +592,7 @@ export function createWheel(canvas: HTMLCanvasElement, onLoss: () => void): Whee
       assets.forEach((asset) => asset.dispose())
       maps.forEach((map) => map.dispose())
       pins.dispose()
-      reflection.dispose()
+      reflection?.dispose()
       renderer.dispose()
     },
   }

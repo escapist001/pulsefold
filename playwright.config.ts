@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test'
 export default defineConfig({
   testDir: './tests/e2e',
   workers: 1,
-  timeout: 30000,
+  timeout: process.env.CI ? 90000 : 45000,
+  expect: { timeout: process.env.CI ? 15000 : 5000 },
   use: {
     baseURL: process.env.APP_URL ?? 'http://127.0.0.1:5194/',
     locale: 'en-US',
