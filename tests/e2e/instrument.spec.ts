@@ -21,7 +21,15 @@ test('3D wheel accepts a stroke as a single edit and can be reassembled', async 
   for (const step of [2, 3]) await page.mouse.move(...pad(step), { steps: 6 })
   await page.mouse.up()
   await key(page, 'Grid view').click()
-  for (const n of [2, 3, 4]) await expect(key(page, 'Kick ' + n)).toHaveAttribute('aria-pressed', 'true')
+  // На программном WebGL первый шаг может длиться дольше порога акцента.
+  // При любой скорости весь штрих должен получить одну силу и отменяться за раз.
+  const kick = (n: number) => page.getByRole('button', { name: new RegExp('^Kick ' + n + '( accent)?$') })
+  await expect(kick(2)).toHaveAttribute('data-level', /^[12]$/)
+  const level = (await kick(2).getAttribute('data-level'))!
+  for (const n of [2, 3, 4]) {
+    await expect(kick(n)).toHaveAttribute('aria-pressed', 'true')
+    await expect(kick(n)).toHaveAttribute('data-level', level)
+  }
   await key(page, 'Undo').click()
   for (const n of [2, 3, 4]) await expect(key(page, 'Kick ' + n)).toHaveAttribute('aria-pressed', 'false')
   await key(page, 'Circular view').click()
