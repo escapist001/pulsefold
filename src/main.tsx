@@ -1,0 +1,324 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createRoot } from 'react-dom/client'
+import { BookOpen, Download, Share2, ArrowUpRight, Check, HardDrive, MousePointer2 } from 'lucide-react'
+import '@fontsource/ibm-plex-mono/latin-500.css'
+import './style.css'
+import { createHistory } from './history.ts'
+import { presets, decodeSong, encodeSong, mutate } from './model.ts'
+import { Engine } from './audio.ts'
+import type { Bank, Song, Track } from './types.ts'
+import { Panel } from './Panel.tsx'
+import { Sequencer, type Translate } from './Sequencer.tsx'
+import { Bounce, Share, Guide, Library } from './dialogs.tsx'
+
+const draft = 'pulsefold.draft.v1'
+function read(key: string) {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+const shared = decodeSong(location.hash.slice(1))
+const initial = shared ?? decodeSong(read(draft) ?? '') ?? presets[0]
+const history = createHistory(initial)
+const audio = new Engine(() => history.song)
+const position = () => audio.position()
+type Dialog = 'export' | 'guide' | 'share' | 'library' | null
+
+function App() {
+  const [song, showSong] = useState(initial)
+  const [, refresh] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const [master, setMaster] = useState(80)
+  const [accent, setAccent] = useState(false)
+  const [saved, setSaved] = useState<boolean | null>(null)
+  const [language, setLanguage] = useState(
+    read('pulsefold.language') ?? (navigator.language.startsWith('ru') ? 'ru' : 'en'),
+  )
+  const t: Translate = (en, ru) => (language === 'en' ? en : ru)
+  const [notice, setNotice] = useState(
+    location.hash && !shared
+      ? t('Invalid link. Opened your last loop.', 'Ссылка повреждена. Открыт последний ритм.')
+      : shared
+        ? t('Opened a shared loop', 'Открыт ритм по ссылке')
+        : '',
+  )
+  const started = useRef(false)
+  const bank: Bank = song.morph < 50 ? 'a' : 'b'
+  const close = () => setDialog(null)
+  const sync = useCallback(() => {
+    showSong(history.song)
+    refresh((v) => v + 1)
+    audio.syncMix()
+  }, [])
+  const gesture = {
+    begin: history.begin,
+    finish: () => {
+      history.finish()
+      sync()
+    },
+    cancel: () => {
+      history.cancel()
+      sync()
+    },
+  }
+  const set = (s: Song) => {
+    history.set(s)
+    sync()
+  }
+  const undo = useCallback(() => {
+    history.undo()
+    sync()
+  }, [sync])
+  const redo = useCallback(() => {
+    history.redo()
+    sync()
+  }, [sync])
+  function update(partial: Partial<Song>) {
+    set({ ...history.song, ...partial })
+  }
+  function track(row: number, partial: Partial<Track>) {
+    update({ tracks: history.song.tracks.map((lane, i) => (i === row ? { ...lane, ...partial } : lane)) })
+  }
+  function paint(i: number, value: number) {
+    const row = i >> 4
+    const notes = [...history.song.tracks[row][bank]]
+    notes[i % 16] = value
+    track(row, { [bank]: notes })
+    if (value && !started.current) void audio.preview(row).catch(audioError)
+  }
+  const audioError = useCallback(
+    () =>
+      setNotice(
+        t(
+          'Audio unavailable. Check your browser audio settings.',
+          'Звук недоступен. Проверь настройки браузера.',
+        ),
+      ),
+    [language],
+  )
+  const play = useCallback(() => {
+    if (started.current) {
+      audio.stop()
+      started.current = false
+      setPlaying(false)
+      setRecording(false)
+    } else {
+      started.current = true
+      setPlaying(true)
+      void audio.start().catch(() => {
+        started.current = false
+        setPlaying(false)
+        setRecording(false)
+        audioError()
+      })
+    }
+  }, [audioError])
+  function record() {
+    if (!recording) {
+      if (!started.current) play()
+      setNotice(t('Tap the colored pads or play keys 1–5', 'Играй на цветных клавишах или нажимай 1–5'))
+    }
+    setRecording(!recording)
+  }
+  function strike(row: number, shift = false) {
+    if (!recording) {
+      void audio.preview(row).catch(audioError)
+      return
+    }
+    const step = audio.overdub(row, accent || shift)
+    if (step < 0) return
+    const existing = history.song.tracks[row][bank][step]
+    const value = accent || shift ? 2 : 1
+    if (existing !== value) paint(row * 16 + step, value)
+  }
+  useEffect(() => {
+    if (!notice) return
+    const timeout = window.setTimeout(() => setNotice(''), 3100)
+    return () => clearTimeout(timeout)
+  }, [notice])
+  useEffect(() => {
+    document.documentElement.lang = language
+    try {
+      localStorage.setItem('pulsefold.language', language)
+    } catch {
+      /* Язык действует до закрытия страницы. */
+    }
+  }, [language])
+  useEffect(() => {
+    // Прослушивание по чужой ссылке оставляет собственный черновик в покое.
+    if (location.hash.slice(1) === encodeSong(song)) {
+      setSaved(null)
+      return
+    }
+    if (location.hash) window.history.replaceState(null, '', location.pathname + location.search)
+    try {
+      localStorage.setItem(draft, encodeSong(song))
+      setSaved(true)
+    } catch {
+      setSaved(false)
+    }
+  }, [song])
+  useEffect(() => {
+    function onHash() {
+      if (!location.hash) return
+      const incoming = decodeSong(location.hash.slice(1))
+      if (!incoming) {
+        setNotice(t('Invalid loop link', 'Некорректная ссылка'))
+        return
+      }
+      set(incoming)
+      close()
+    }
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [language])
+  useEffect(() => {
+    function keys(e: KeyboardEvent) {
+      if (dialog || e.altKey || e.defaultPrevented) return
+      const target = e.target as HTMLElement
+      if (target.closest('input:not([type=range]), textarea, [contenteditable=true]')) return
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault()
+        if (e.shiftKey) redo()
+        else undo()
+        return
+      }
+      if (e.metaKey || e.ctrlKey) return
+      if (e.code === 'Space' && !target.closest('button:focus-visible')) {
+        e.preventDefault()
+        if (!e.repeat) play()
+      }
+      if (e.key === '?') setDialog('guide')
+    }
+    document.addEventListener('keydown', keys)
+    return () => document.removeEventListener('keydown', keys)
+  }, [dialog, play, undo, redo])
+  function duplicate() {
+    const target = bank === 'a' ? 'b' : 'a'
+    update({ tracks: song.tracks.map((lane) => ({ ...lane, [target]: [...lane[bank]] })) })
+    setNotice(t('Pattern copied to ', 'Рисунок скопирован в ') + target.toUpperCase())
+  }
+  function choose(s: Song) {
+    setRecording(false)
+    set(s)
+    close()
+  }
+  return (
+    <main className="studio">
+      <header>
+        <h1>
+          <img src="./mark.svg" width="38" height="38" alt="" />
+          Pulsefold
+        </h1>
+        <span className="descriptor">{t('Rhythm machine', 'Драм-машина')}</span>
+        <nav>
+          <button
+            className="language"
+            title={t('На русский', 'Switch to English')}
+            onClick={() => setLanguage(language === 'en' ? 'ru' : 'en')}
+          >
+            {language === 'en' ? 'RU' : 'EN'}
+          </button>
+          <button
+            className="guide-button"
+            aria-label={t('Guide', 'Справка')}
+            onClick={() => setDialog('guide')}
+          >
+            <BookOpen />
+            <span>{t('Guide', 'Справка')}</span>
+          </button>
+          <button className="share" aria-label={t('Share', 'Поделиться')} onClick={() => setDialog('share')}>
+            <Share2 />
+            <span>{t('Share', 'Поделиться')}</span>
+          </button>
+          <button className="primary" onClick={() => setDialog('export')}>
+            <Download />
+            {t('Export', 'Экспорт')}
+          </button>
+        </nav>
+      </header>
+      <div className="machine" data-playing={playing}>
+        <div className="screws" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+          <i />
+        </div>
+        <Sequencer
+          {...gesture}
+          {...{ song, bank, t, playing, play, paint, position, accent, setAccent, recording, record }}
+        />
+        <Panel
+          {...{ song, t, gesture, bank, playing, position, update, track, master, undo, redo, duplicate }}
+          volume={(v) => {
+            audio.setMaster(v / 100)
+            setMaster(v)
+          }}
+          preview={strike}
+          keysEnabled={!dialog}
+          select={() => setDialog('library')}
+          canUndo={history.canUndo}
+          canRedo={history.canRedo}
+          variation={() => set(mutate(song, bank, Math.floor(Math.random() * 4294967296)))}
+        />
+      </div>
+      <footer>
+        <div className="shortcuts">
+          <span>
+            <kbd>Space</kbd>
+            {t('Play / stop', 'Старт / стоп')}
+          </span>
+          <span>
+            <MousePointer2 />
+            {t('Drag to draw', 'Проведи по клавишам')}
+          </span>
+          <span>
+            <kbd>Shift</kbd> + {t('click to accent', 'клик для акцента')}
+          </span>
+        </div>
+        <div className="saved-state">
+          {saved ? (
+            <>
+              <Check />
+              {t('Saved locally', 'Сохранено')}
+            </>
+          ) : saved === false ? (
+            <>
+              <HardDrive />
+              {t('Session only', 'До перезагрузки')}
+            </>
+          ) : (
+            <>
+              <Share2 />
+              {t('Shared loop', 'По ссылке')}
+            </>
+          )}
+        </div>
+        <a href="https://github.com/escapist001/pulsefold" target="_blank" rel="noopener noreferrer">
+          GitHub <ArrowUpRight />
+        </a>
+      </footer>
+      {notice && (
+        <div className="notice" role="status">
+          {notice}
+        </div>
+      )}
+      {dialog === 'guide' && <Guide {...{ close, t }} />}
+      {dialog === 'export' && <Bounce {...{ close, t, song }} />}
+      {dialog === 'share' && <Share {...{ close, t, song }} />}
+      {dialog === 'library' && <Library {...{ close, t, song, choose }} />}
+    </main>
+  )
+}
+createRoot(document.getElementById('root')!).render(<App />)
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    void navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {
+      // В приватном окне браузер может запретить кэш. Работа с сетью по-прежнему доступна.
+    })
+  })
+}
