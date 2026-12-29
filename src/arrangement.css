@@ -25,7 +25,7 @@
   color: var(--muted);
   font-weight: 600;
 }
-.arr-midi {
+.arr-library {
   margin-left: auto;
 }
 .arr button,
@@ -370,6 +370,15 @@
   }
   .arr-edit label {
     padding: 0 5px;
+  }
+}
+@media (max-width: 460px) {
+  .arr-tools .arr-midi {
+    width: 36px;
+    padding: 0;
+  }
+  .arr-midi span {
+    display: none;
   }
 }
 @media (max-width: 390px) {

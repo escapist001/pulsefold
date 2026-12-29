@@ -87,14 +87,33 @@ test('dragging over the grid is one undo operation', async ({ page }) => {
   await page.goto('./')
   await key(page, 'Grid view').click()
   const cell = (n: number) => key(page, 'Kick ' + n)
-  await cell(2).hover()
+  // Рассчитываем маршрут до нажатия. Пока Playwright проверяет стабильность
+  // каждого hover, на загруженном компьютере успевает сработать акцент (450 мс).
+  const points = await Promise.all(
+    [2, 3, 4].map(async (n) => {
+      const box = (await cell(n).boundingBox())!
+      return [box.x + box.width / 2, box.y + box.height / 2] as const
+    }),
+  )
+  await page.mouse.move(...points[0]!)
   await page.mouse.down()
-  await cell(3).hover()
-  await cell(4).hover()
+  await page.mouse.move(...points[1]!)
+  await page.mouse.move(...points[2]!)
   await page.mouse.up()
   for (const i of [2, 3, 4]) await expect(cell(i)).toHaveAttribute('aria-pressed', 'true')
   await key(page, 'Undo').click()
   for (const i of [2, 3, 4]) await expect(cell(i)).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('holding a grid cell deliberately adds an accent and can be undone', async ({ page }) => {
+  await page.goto('./')
+  await key(page, 'Grid view').click()
+  await key(page, 'Kick 2').hover()
+  await page.mouse.down()
+  await expect(key(page, 'Kick 2 accent')).toHaveAttribute('aria-pressed', 'true')
+  await page.mouse.up()
+  await key(page, 'Undo').click()
+  await expect(key(page, 'Kick 2')).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('built site can reopen and render a poster offline', async ({ page, context }) => {

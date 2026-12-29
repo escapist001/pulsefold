@@ -1,5 +1,15 @@
 import { useRef, useState } from 'react'
-import { AudioLines, Repeat, FileMusic, Play, Square, ArrowRightLeft, Copy, ChevronDown } from 'lucide-react'
+import {
+  AudioLines,
+  Repeat,
+  FileMusic,
+  Play,
+  Square,
+  ArrowRightLeft,
+  Copy,
+  ChevronDown,
+  LibraryBig,
+} from 'lucide-react'
 import { voices, type Song, type Section } from './types.ts'
 import { arrangedBars } from './model.ts'
 import { colors } from './radial.ts'
@@ -27,6 +37,7 @@ type Props = {
   select: (n: number) => void
   update: (s: Partial<Song>) => void
   open: () => void
+  library: () => void
   gesture: Gesture
 }
 export function Arrangement({
@@ -39,6 +50,7 @@ export function Arrangement({
   select,
   update,
   open,
+  library,
   gesture,
 }: Props) {
   const count = arrangedBars(song)
@@ -138,9 +150,13 @@ export function Arrangement({
             </output>
           </div>
         )}
+        <button className="arr-library" onClick={library} aria-haspopup="dialog">
+          <LibraryBig />
+          {t('My tracks', 'Мои треки')}
+        </button>
         <button className="arr-midi" onClick={open} aria-label={t('Import MIDI', 'Импорт MIDI')}>
           <FileMusic />
-          {t('Import MIDI', 'Импорт MIDI')}
+          <span>{t('Import MIDI', 'Импорт MIDI')}</span>
         </button>
       </div>
       {!!count && (

@@ -66,7 +66,15 @@ export function Panel({
   useEffect(() => {
     if (!keysEnabled) return
     function keyboard(e: KeyboardEvent) {
-      if (e.altKey || e.ctrlKey || e.metaKey || e.repeat || e.defaultPrevented) return
+      if (
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.repeat ||
+        e.defaultPrevented ||
+        document.querySelector('dialog[open]')
+      )
+        return
       const digit = /^(?:Digit|Numpad)([1-5])$/.exec(e.code)
       if (digit) {
         e.preventDefault()

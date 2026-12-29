@@ -9,11 +9,13 @@ import { Engine } from './audio.ts'
 import type { Bank, Song, Track } from './types.ts'
 import { Panel } from './Panel.tsx'
 import { Sequencer, type Translate } from './Sequencer.tsx'
-import { Bounce, Share, Guide, Library } from './dialogs.tsx'
+import { Bounce, Share, Guide } from './dialogs.tsx'
+import { Library } from './Library.tsx'
 import { Arrangement, ImportDialog } from './Arrangement.tsx'
 import { arrangedBars, atBar } from './model.ts'
 
 const draft = 'pulsefold.draft.v1'
+const previous = 'pulsefold.previous.v1'
 function read(key: string) {
   try {
     return localStorage.getItem(key)
@@ -59,7 +61,7 @@ function App() {
     location.hash && !shared
       ? t('Invalid link. Opened your last loop.', 'Ссылка повреждена. Открыт последний ритм.')
       : shared
-        ? t('Opened a shared loop', 'Открыт ритм по ссылке')
+        ? t('Shared track · save a copy in My tracks', 'Сохрани копию в «Моих треках»')
         : '',
   )
   const started = useRef(false)
@@ -177,8 +179,15 @@ function App() {
       setSaved(null)
       return
     }
-    if (location.hash) window.history.replaceState(null, '', location.pathname + location.search)
     try {
+      // Перед первым изменением трека по ссылке сохраняем предыдущий черновик.
+      // Если места нет, не заменяем его новой версией.
+      if (location.hash) {
+        const old = localStorage.getItem(draft)
+        if (decodeSong(location.hash.slice(1)) && old && old !== encodeSong(song))
+          localStorage.setItem(previous, old)
+        window.history.replaceState(null, '', location.pathname + location.search)
+      }
       localStorage.setItem(draft, encodeSong(song))
       setSaved(true)
     } catch {
@@ -193,15 +202,15 @@ function App() {
         setNotice(t('Invalid loop link', 'Некорректная ссылка'))
         return
       }
-      set(incoming)
-      close()
+      choose(incoming)
+      setNotice(t('Shared track · save a copy in My tracks', 'Сохрани копию в «Моих треках»'))
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [language])
   useEffect(() => {
     function keys(e: KeyboardEvent) {
-      if (dialog || e.altKey || e.defaultPrevented) return
+      if (dialog || e.altKey || e.defaultPrevented || document.querySelector('dialog[open]')) return
       const target = e.target as HTMLElement
       if (target.closest('input:not([type=range]), textarea, [contenteditable=true]')) return
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
@@ -270,6 +279,7 @@ function App() {
         {...{ song, t, playing, play, current, selected, update, gesture }}
         select={selectBar}
         open={() => setDialog('import')}
+        library={() => setDialog('library')}
       />
       <div className="machine" data-playing={playing}>
         <div className="screws" aria-hidden="true">
@@ -342,7 +352,14 @@ function App() {
       {dialog === 'import' && <ImportDialog {...{ close, t, choose }} />}
       {dialog === 'export' && <Bounce {...{ close, t, song }} />}
       {dialog === 'share' && <Share {...{ close, t, song }} />}
-      {dialog === 'library' && <Library {...{ close, t, song, choose }} />}
+      {dialog === 'library' && (
+        <Library
+          {...{ close, t, song, choose }}
+          shared={saved === null}
+          prior={decodeSong(read(saved === null ? draft : previous) ?? '')}
+          notify={setNotice}
+        />
+      )}
     </main>
   )
 }

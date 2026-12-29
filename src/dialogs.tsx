@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react'
-import { X, Download, Check, Link2, Plus, Trash2, ArrowRight } from 'lucide-react'
-import { encodeSong, decodeSong, hitsAt, presets, arrangedBars, atBar } from './model.ts'
+import { X, Download, Check, Link2 } from 'lucide-react'
+import { encodeSong, hitsAt, arrangedBars, atBar } from './model.ts'
 import type { Song } from './types.ts'
 import { Cover } from './controls.tsx'
 import type { Translate } from './Sequencer.tsx'
@@ -276,102 +276,6 @@ export function Share({ song, t, close }: Common) {
   )
 }
 
-const shelf = 'pulsefold.shelf.v1'
-function readShelf(): Song[] {
-  try {
-    const list: unknown = JSON.parse(localStorage.getItem(shelf) ?? '[]')
-    return Array.isArray(list) ? list.map(decodeSong).filter((s): s is Song => s !== null) : []
-  } catch {
-    return []
-  }
-}
-export function Library({ song, t, close, choose }: { choose: (s: Song) => void } & Common) {
-  const [saved, setSaved] = useState(readShelf)
-  const [name, setName] = useState('')
-  const [confirm, setConfirm] = useState(-1)
-  const [error, setError] = useState(false)
-  function persist(next: Song[]) {
-    try {
-      localStorage.setItem(shelf, JSON.stringify(next.map(encodeSong)))
-      setSaved(next)
-      setConfirm(-1)
-      setError(false)
-      return true
-    } catch {
-      setError(true)
-      return false
-    }
-  }
-  function save() {
-    const loop = { ...song, name: name.trim() || song.name }
-    if (!decodeSong(encodeSong(loop))) {
-      setError(true)
-      return
-    }
-    if (persist([loop, ...saved])) choose(loop)
-  }
-  return (
-    <Modal close={close} heading={t('Loop library', 'Библиотека')}>
-      <div className="sleeves">
-        {presets.map((p) => (
-          <button key={p.preset} onClick={() => choose(p)}>
-            <Cover index={p.preset} />
-            <strong>{p.name}</strong>
-            <span>{p.bpm} BPM</span>
-          </button>
-        ))}
-      </div>
-      <h3>{t('Saved on this device', 'На этом устройстве')}</h3>
-      <form
-        className="save-form"
-        onSubmit={(e) => {
-          e.preventDefault()
-          save()
-        }}
-      >
-        <input
-          aria-label={t('Loop name', 'Название')}
-          placeholder={song.name}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          maxLength={48}
-        />
-        <button className="primary">
-          <Plus />
-          {t('Save copy', 'Сохранить')}
-        </button>
-      </form>
-      {error && (
-        <p role="alert">
-          {t(
-            'Check the name and allow local storage, or share by link.',
-            'Проверь название и разреши запись в браузере или поделись ссылкой.',
-          )}
-        </p>
-      )}
-      {saved.map((loop, i) => (
-        <div className="saved" key={i}>
-          <button onClick={() => choose(loop)}>
-            <Cover index={loop.preset} />
-            <strong>{loop.name}</strong>
-            <ArrowRight />
-          </button>
-          <button
-            className="icon-btn"
-            aria-label={t('Delete ', 'Удалить ') + loop.name}
-            onClick={() => {
-              if (confirm === i) persist(saved.filter((_, idx) => idx !== i))
-              else setConfirm(i)
-            }}
-          >
-            {confirm === i ? t('Delete?', 'Удалить?') : <Trash2 />}
-          </button>
-        </div>
-      ))}
-    </Modal>
-  )
-}
-
 export function Guide({ t, close }: Omit<Common, 'song'>) {
   return (
     <Modal close={close} heading={t('Play Pulsefold', 'Как играть')}>
@@ -424,6 +328,13 @@ export function Guide({ t, close }: Omit<Common, 'song'>) {
             t(
               'Switch to Song. Pick a bar and set its A/B mix and voices. Fill creates a new arrangement. Loop returns to recording without losing your song.',
               'Выбери «Трек». Нажми на такт и настрой его инструменты и смесь A/B. «Заполнить» заменяет аранжировку. Вернись в «Цикл» для записи, трек сохранится.',
+            ),
+          ],
+          [
+            t('Keep your tracks', 'Сохрани свои треки'),
+            t(
+              'My tracks saves versions in this browser. Download a project or back up the whole library to take it elsewhere. Import adds copies and keeps your current work.',
+              'В «Моих треках» можно сохранить версии в браузере или скачать проект и всю библиотеку. Импорт добавляет копии и сохраняет текущую работу.',
             ),
           ],
           [

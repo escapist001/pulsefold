@@ -546,11 +546,13 @@ nav .guide-button {
   flex: 1;
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   text-align: left;
   gap: 7px;
 }
 .song-name {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 10px;
   font-size: clamp(18px, 1.5vw, 22px);

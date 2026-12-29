@@ -17,6 +17,13 @@
 3. Use **Import MIDI** to reinterpret a local file on Pulsefold's five voices. The import preview asks before replacing your work. Undo restores the previous project.
 4. **Export** renders the active arrangement as a stereo WAV, a five-part MIDI or a ZIP with five aligned stereo WAVs. **Share** carries both patterns and the full arrangement, including disabled voices. Original 1.0 links still work.
 
+### Keep your takes
+
+- **My tracks** opens your local library. Name a take, find it by title, rename it or keep several arrangements of the same beat. Deleting a version requires a second press.
+- Download a track as a **.pulsefold.json** file or choose **Back up all** to include the draft and the saved collection. **Import file** merges the music into your library and skips exact duplicates. The import limit is 2 MiB.
+- Open a shared link and save a copy without changing the existing draft. If you start editing the shared track, the last local draft remains accessible from the library.
+- Click the **BPM** digits or press Enter while they have focus. Type 60–180 or tap a pulse on the pad or space bar. Apply the result as one undoable change. Dragging the tempo still works.
+
 ## A first take
 
 1. Open [Solar Drift](https://escapist001.github.io/pulsefold/#AQBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnQ) and hit **Space**. Each turn is a bar. Paint notes on a ring or hold a pad to give it an accent.
