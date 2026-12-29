@@ -5,7 +5,7 @@
 <a href="https://escapist001.github.io/pulsefold/#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="preview/cover.jpg">
-    <img src="preview/cover.webp" width="100%" alt="Пять колец секвенсора раздвигаются, показывая партии инструментов">
+    <img src="preview/cover.webp" width="100%" alt="В Pulsefold на сетке из 16 шагов меняется высота двух нот партии Pluck">
   </picture>
 </a>
 

@@ -5,7 +5,7 @@
 <a href="https://escapist001.github.io/pulsefold/#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw">
   <picture>
     <source media="(prefers-reduced-motion: reduce)" srcset="docs/preview/cover.jpg">
-    <img src="docs/preview/cover.webp" width="100%" alt="The five rings of the Pulsefold sequencer separate to reveal the individual instruments">
+    <img src="docs/preview/cover.webp" width="100%" alt="Two notes change pitch on the 16-step Pluck track in Pulsefold">
   </picture>
 </a>
 
