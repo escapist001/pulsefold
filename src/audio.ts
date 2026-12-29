@@ -1,4 +1,4 @@
-import { hitsAt, stepSeconds } from './model.ts'
+import { arrangedBars, atBar, hitsAt, stepSeconds } from './model.ts'
 import { steps, voices, type Hit, type Song } from './types.ts'
 
 const tau = 2 * Math.PI
@@ -127,9 +127,10 @@ export function renderLoop(song: Song, bars: number, sampleRate: number): Stereo
   const sounds = new Map<number, Float32Array>()
 
   for (let bar = 0; bar < bars; bar++) {
+    const section = atBar(song, bar)
     let time = bar * barSeconds
     for (let step = 0; step < steps; step++) {
-      for (const hit of hitsAt(song, step)) {
+      for (const hit of hitsAt(section, step)) {
         const key = soundKey(hit)
         const wave = sounds.get(key) ?? synth(hit.voice, hit.note, sampleRate)
         sounds.set(key, wave)
@@ -173,7 +174,7 @@ type Playing = {
   volume: number
   gainPerUnit: number
 }
-type Tick = { at: number; step: number; duration: number }
+type Tick = { at: number; bar: number; step: number; duration: number }
 
 export class Engine {
   private readonly readSong: () => Song
@@ -187,6 +188,7 @@ export class Engine {
   private timeline: Tick[] = []
   private nextTime = 0
   private nextStep = 0
+  private nextBar = 0
 
   constructor(readSong: () => Song) {
     this.readSong = readSong
@@ -289,14 +291,19 @@ export class Engine {
     this.syncMix()
     const now = output.context.currentTime
     const song = this.readSong()
-    const bar = 240 / song.bpm
+    const barSeconds = 240 / song.bpm
+    const count = arrangedBars(song) || 1
     // После сна вкладки пропускаем целые обороты, затем просроченные удары.
-    if (now - this.nextTime >= bar) this.nextTime += bar * Math.floor((now - this.nextTime) / bar)
+    const skipped = Math.max(0, Math.floor((now - this.nextTime) / barSeconds))
+    this.nextTime += skipped * barSeconds
+    this.nextBar = (this.nextBar + skipped) % count
     while (this.nextTime < now + 0.1) {
       const duration = stepSeconds(song, this.nextStep)
-      this.timeline.push({ at: this.nextTime, step: this.nextStep, duration })
+      this.timeline.push({ at: this.nextTime, bar: this.nextBar, step: this.nextStep, duration })
       if (this.nextTime >= now - 0.012) {
-        for (const hit of hitsAt(song, this.nextStep)) {
+        // Маска действует на атаки. Хвосты уже сыгранных нот доживают до конца, как в WAV.
+        const section = atBar(song, this.nextBar)
+        for (const hit of hitsAt(section, this.nextStep)) {
           if (this.monitored.get(hit.voice) !== this.nextTime) {
             this.schedule(hit, song, this.nextTime, output)
           }
@@ -304,6 +311,7 @@ export class Engine {
       }
       this.nextTime += duration
       this.nextStep = (this.nextStep + 1) % steps
+      if (this.nextStep === 0) this.nextBar = (this.nextBar + 1) % count
     }
     // Bluetooth-выход может отставать от рендера на несколько шагов.
     while (this.timeline.length > 1 && this.timeline[1]!.at <= now - 1) this.timeline.shift()
@@ -315,9 +323,10 @@ export class Engine {
     const output = await this.unlock()
     if (token !== this.generation) return
     // При первом пуске отсчёт начинается после расчёта самого первого аккорда.
-    for (const hit of hitsAt(this.readSong(), 0)) this.buffer(hit, output.context)
+    for (const hit of hitsAt(atBar(this.readSong(), 0), 0)) this.buffer(hit, output.context)
     this.nextTime = output.context.currentTime + 0.02
     this.nextStep = 0
+    this.nextBar = 0
     this.pump(output)
     this.timer = setInterval(() => this.pump(output), 22)
   }
@@ -344,6 +353,12 @@ export class Engine {
     if (!cursor) return -1
     const { current, now } = cursor
     return current.step + Math.max(0, Math.min(0.999999, (now - current.at) / current.duration))
+  }
+
+  bar(): number {
+    // В очереди уже может быть следующий такт, но подсветка должна идти за звуком.
+    const count = arrangedBars(this.readSong())
+    return count ? (this.cursor()?.current.bar ?? 0) % count : 0
   }
 
   overdub(voice: number, accent: boolean): number {

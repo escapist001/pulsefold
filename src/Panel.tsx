@@ -208,18 +208,20 @@ export function Panel({
         </button>
         <div className="blend">
           <div>
-            <strong>{t('Morph', 'Переход')}</strong>
-            <span>
-              {100 - song.morph} / {song.morph}
-            </span>
+            <strong>{song.arranged ? t('Edit pattern', 'Правка ритма') : t('Morph', 'Переход')}</strong>
+            <span>{song.arranged ? bank.toUpperCase() : 100 - song.morph + ' / ' + song.morph}</span>
           </div>
-          <Fader
-            name={t('Morph', 'Переход')}
-            value={song.morph}
-            max={100}
-            change={(morph) => update({ morph })}
-            {...gesture}
-          />
+          {song.arranged ? (
+            <small className="bank-note">{t('Edits affect all bars', 'Правки действуют на все такты')}</small>
+          ) : (
+            <Fader
+              name={t('Morph', 'Переход')}
+              value={song.morph}
+              max={100}
+              change={(morph) => update({ morph })}
+              {...gesture}
+            />
+          )}
         </div>
         <button
           className="key bank"

@@ -1,5 +1,5 @@
 import QRCode from 'qrcode'
-import { hitsAt } from './model.ts'
+import { hitsAt, arrangedBars, atBar } from './model.ts'
 import { colors, pitch } from './radial.ts'
 import type { Song } from './types.ts'
 
@@ -33,7 +33,17 @@ export async function makePoster(song: Song, url: string) {
   c.fillText('Pulsefold', 79, 132)
   c.textAlign = 'right'
   c.font = '500 38px ' + mono
-  c.fillText('16 STEPS   /   ' + song.bpm + ' BPM   /   ' + keyNames[song.root] + ' MIN', 1518, 122)
+  const bars = arrangedBars(song)
+  c.fillText(
+    (bars ? bars + ' BARS' : '16 STEPS') +
+      '   /   ' +
+      song.bpm +
+      ' BPM   /   ' +
+      keyNames[song.root] +
+      ' MIN',
+    1518,
+    122,
+  )
   c.textAlign = 'left'
   art(80, 194, 1440)
   c.save()
@@ -47,10 +57,12 @@ export async function makePoster(song: Song, url: string) {
   }
   circle(578, 'rgba(11,12,14,.91)')
   for (let i = 0; i < 16; i++) {
-    const hits = hitsAt(song, i)
+    const hits = bars
+      ? Array.from({ length: bars }, (_, b) => hitsAt(atBar(song, b), i)).flat()
+      : hitsAt(song, i)
     const angle = i * pitch - Math.PI / 2
     for (let voice = 0; voice < 5; voice++) {
-      const velocity = hits.find((h) => h.voice === voice)?.velocity ?? 0
+      const velocity = hits.reduce((sum, h) => sum + (h.voice === voice ? h.velocity : 0), 0) / (bars || 1)
       c.beginPath()
       c.lineWidth = 61
       c.arc(0, 0, 510 - voice * 74, angle - pitch * 0.46, angle + pitch * 0.46)
@@ -81,11 +93,24 @@ export async function makePoster(song: Song, url: string) {
     label = Array.from(label).slice(0, -2).join('') + '…'
   c.fillText(label, 78, 1809)
   c.font = '500 33px ' + mono
-  c.fillText(
-    'A ' + (100 - song.morph) + '%   /   B ' + song.morph + '%      SWING ' + song.swing + '%',
-    83,
-    1883,
-  )
+  if (bars) {
+    const size = 1080 / bars
+    song.arrangement!.forEach((section, i) => {
+      const x = 83 + size * i
+      c.fillStyle = '#d5d3cf'
+      c.fillRect(x, 1852, size - 7, 30)
+      c.fillStyle = ink
+      c.fillRect(x, 1852, (size - 7) * (1 - section.morph / 100), 30)
+      c.fillStyle = '#fc4c1a'
+      c.fillRect(x + (size - 7) * (1 - section.morph / 100), 1852, ((size - 7) * section.morph) / 100, 30)
+    })
+    c.fillStyle = ink
+  } else
+    c.fillText(
+      'A ' + (100 - song.morph) + '%   /   B ' + song.morph + '%      SWING ' + song.swing + '%',
+      83,
+      1883,
+    )
   c.font = '700 36px ' + face
   c.fillText('Scan to play and remix', 82, 1952)
   c.imageSmoothingEnabled = false

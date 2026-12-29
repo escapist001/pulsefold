@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type ReactNode } from 'react'
 import { X, Download, Check, Link2, Plus, Trash2, ArrowRight } from 'lucide-react'
-import { encodeSong, decodeSong, hitsAt, presets } from './model.ts'
+import { encodeSong, decodeSong, hitsAt, presets, arrangedBars, atBar } from './model.ts'
 import type { Song } from './types.ts'
 import { Cover } from './controls.tsx'
 import type { Translate } from './Sequencer.tsx'
@@ -50,11 +50,15 @@ export function Modal({
 
 export function Bounce({ song, t, close }: Common) {
   const [format, setFormat] = useState<ExportRequest['format']>('wav')
-  const [bars, setBars] = useState(1)
+  const length = arrangedBars(song)
+  const [repeats, setBars] = useState(1)
+  const bars = length || repeats
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const worker = useRef<Worker | null>(null)
-  const silent = !Array.from({ length: 16 }, (_, i) => hitsAt(song, i).length).some(Boolean)
+  const silent = !Array.from({ length: length || 1 }, (_, b) => atBar(song, b)).some((s) =>
+    Array.from({ length: 16 }, (_, i) => hitsAt(s, i).length).some(Boolean),
+  )
   useEffect(
     () => () => {
       worker.current?.terminate()
@@ -75,6 +79,10 @@ export function Bounce({ song, t, close }: Common) {
       const render = new Worker(new URL('./export.worker.ts', import.meta.url), { type: 'module' })
       worker.current = render
       render.onmessage = ({ data }: MessageEvent<Blob>) => {
+        if (!data) {
+          fail()
+          return
+        }
         const a = document.createElement('a')
         a.href = URL.createObjectURL(data)
         a.download =
@@ -99,49 +107,61 @@ export function Bounce({ song, t, close }: Common) {
     }
   }
   return (
-    <Modal close={close} heading={t('Export loop', 'Экспорт')}>
+    <Modal close={close} heading={length ? t('Export song', 'Экспорт трека') : t('Export loop', 'Экспорт')}>
       <div className="chosen">
         <Cover index={song.preset} />
         <strong>{song.name}</strong>
         <span>{song.bpm} BPM</span>
       </div>
-      <div className="options">
-        {(['wav', 'mid'] as const).map((f) => (
+      <div className="options formats">
+        {(['wav', 'mid', 'zip'] as const).map((f) => (
           <button key={f} disabled={busy} onClick={() => setFormat(f)} aria-pressed={format === f}>
-            <b>{f === 'wav' ? 'WAV' : 'MIDI'}</b>
+            <b>{f === 'wav' ? 'WAV' : f === 'mid' ? 'MIDI' : 'ZIP'}</b>
             <span>
-              {f === 'wav'
-                ? t('Stereo · 44.1 kHz · 16-bit', 'Стерео · 44,1 кГц · 16 бит')
-                : t('Five editable tracks', 'Пять дорожек')}
+              {f === 'zip'
+                ? t('5 WAV stems', '5 WAV-файлов')
+                : f === 'wav'
+                  ? t('Stereo · 44.1 kHz', 'Стерео · 44,1 кГц')
+                  : t('Five editable tracks', 'Пять дорожек')}
             </span>
           </button>
         ))}
       </div>
       <div className="duration">
-        <strong>{t('Bars', 'Такты')}</strong>
+        <strong>
+          {t('Bars', 'Такты')}
+          {length ? ' · ' + bars : ''}
+        </strong>
         <span>
           {((bars * 240) / song.bpm).toFixed(2)} {t('sec', 'с')}
         </span>
       </div>
-      <div className="options">
-        {[1, 2, 4, 8].map((n) => (
-          <button disabled={busy} key={n} aria-pressed={n === bars} onClick={() => setBars(n)}>
-            {n}
-          </button>
-        ))}
-      </div>
+      {!length && (
+        <div className="options">
+          {[1, 2, 4, 8].map((n) => (
+            <button disabled={busy} key={n} aria-pressed={n === bars} onClick={() => setBars(n)}>
+              {n}
+            </button>
+          ))}
+        </div>
+      )}
       <p>
         {silent
           ? t('The mix is silent. Enable a track with a beat.', 'Сейчас тишина. Включи дорожку с нотами.')
-          : format === 'mid'
+          : format === 'zip'
             ? t(
-                'MIDI stores notes and timing. Your music software provides the sounds.',
-                'В MIDI сохранятся ноты и ритм. Тембры выберешь в своей программе.',
+                'One WAV per voice, aligned to the same start. Muted parts stay silent.',
+                'У каждого инструмента свой WAV с общим началом. Отключённые партии останутся тихими.',
               )
-            : t(
-                'Uses the track mix and morph position. The volume knob only affects monitoring.',
-                'Сохраним микс дорожек и положение ползунка A/B. Ручка выхода влияет только на прослушивание.',
-              )}
+            : format === 'mid'
+              ? t(
+                  'MIDI stores notes and timing. Your music software provides the sounds.',
+                  'В MIDI сохранятся ноты и ритм. Тембры выберешь в своей программе.',
+                )
+              : t(
+                  'Uses the track mix and morph position. The volume knob only affects monitoring.',
+                  'Сохраним микс дорожек и положение ползунка A/B. Ручка выхода влияет только на прослушивание.',
+                )}
       </p>
       {error && (
         <p role="alert">
@@ -152,7 +172,7 @@ export function Bounce({ song, t, close }: Common) {
         <Download />
         {busy
           ? t('Rendering…', 'Собираю…')
-          : t('Download ', 'Скачать ') + (format === 'mid' ? 'MIDI' : 'WAV')}
+          : t('Download ', 'Скачать ') + (format === 'mid' ? 'MIDI' : format.toUpperCase())}
       </button>
     </Modal>
   )
@@ -194,7 +214,10 @@ export function Share({ song, t, close }: Common) {
     }
   }
   return (
-    <Modal close={close} heading={t('Share loop', 'Поделиться')}>
+    <Modal
+      close={close}
+      heading={arrangedBars(song) ? t('Share song', 'Поделиться треком') : t('Share loop', 'Поделиться')}
+    >
       <div className="poster-content">
         {poster && (
           <img
@@ -394,6 +417,13 @@ export function Guide({ t, close }: Omit<Common, 'song'>) {
             t(
               'Drag knobs up or sideways. Tap their left or right half for one step. The key sets the minor pentatonic scale. Tap a voice to hear it. M mutes it, S plays it solo.',
               'Потяни ручку вверх или в сторону. Нажатие на левую или правую половину меняет значение на шаг. Ноты звучат в минорной пентатонике. Нажми на тембр для пробы. M отключает дорожку, S оставляет её соло.',
+            ),
+          ],
+          [
+            t('Arrange a song', 'Собери трек'),
+            t(
+              'Switch to Song. Pick a bar and set its A/B mix and voices. Fill creates a new arrangement. Loop returns to recording without losing your song.',
+              'Выбери «Трек». Нажми на такт и настрой его инструменты и смесь A/B. «Заполнить» заменяет аранжировку. Вернись в «Цикл» для записи, трек сохранится.',
             ),
           ],
           [

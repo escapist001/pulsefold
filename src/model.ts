@@ -1,4 +1,4 @@
-import { steps, voices, type Bank, type Hit, type Song, type Track } from './types.ts'
+import { steps, voices, type Bank, type Hit, type Section, type Song, type Track } from './types.ts'
 
 // Разделяем доли пробелами, чтобы ритм можно было прочесть прямо в партитуре.
 function pattern(score: string) {
@@ -104,6 +104,28 @@ export const presets: Song[] = [
   },
 ]
 
+const barCounts = [2, 4, 8, 16]
+const allVoices = (1 << voices.length) - 1
+
+export function arrangedBars(song: Song): number {
+  const count = song.arrangement?.length ?? 0
+  return song.arranged && barCounts.includes(count) ? count : 0
+}
+
+export function atBar(song: Song, bar: number): Song {
+  const count = arrangedBars(song)
+  if (!count || !Number.isSafeInteger(bar)) return song
+  const { morph, mask } = song.arrangement![((bar % count) + count) % count]!
+  if (mask === allVoices && morph === song.morph) return song
+  // Маска может лишь заглушить дорожку. Оставляем solo даже у заглушённой
+  // партии, иначе в паузе вместо тишины внезапно заиграют остальные голоса.
+  const tracks =
+    mask === allVoices
+      ? song.tracks
+      : song.tracks.map((lane, i) => (lane.muted || mask & (1 << i) ? lane : { ...lane, muted: true }))
+  return { ...song, morph, tracks }
+}
+
 const dynamics = [0, 0.72, 1]
 
 export function velocityAt(track: Track, step: number, morph: number): number {
@@ -174,11 +196,13 @@ export function mutate(song: Song, bank: Bank, seed: number): Song {
 
 // Формат ссылки v1. Семь байтов заголовка, затем по десять байтов на голос
 // (громкость, флаги, два банка по четыре байта) и название в UTF-8.
-const version = 1
+// В v2 после названия добавляем длину с режимом и по два байта на такт.
+// Старые ссылки и сохранённые ритмы без аранжировки остаются побайтно прежними.
 const headerLength = 7
 const trackLength = 10
 const fixedLength = headerLength + trackLength * voices.length
 const maxName = 48
+const maxBytes = fixedLength + maxName * 4 + 1 + 2 * Math.max(...barCounts)
 
 function base64url(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes))
@@ -189,8 +213,10 @@ function base64url(bytes: Uint8Array): string {
 
 export function encodeSong(song: Song): string {
   const name = new TextEncoder().encode(song.name)
-  const bytes = new Uint8Array(fixedLength + name.length)
-  bytes.set([version, song.preset, song.bpm, song.swing, song.morph, song.root, name.length])
+  const sections = song.arrangement
+  if (sections && !barCounts.includes(sections.length)) throw new RangeError('Invalid arrangement length')
+  const bytes = new Uint8Array(fixedLength + name.length + (sections ? 1 + 2 * sections.length : 0))
+  bytes.set([sections ? 2 : 1, song.preset, song.bpm, song.swing, song.morph, song.root, name.length])
   let at = headerLength
   for (const lane of song.tracks) {
     bytes[at++] = lane.volume
@@ -202,6 +228,25 @@ export function encodeSong(song: Song): string {
     }
   }
   bytes.set(name, fixedLength)
+  if (sections) {
+    at = fixedLength + name.length
+    // Два старших бита различают три состояния поля arranged.
+    const mode = song.arranged === undefined ? 0 : song.arranged ? 2 : 1
+    bytes[at++] = (mode << 6) | sections.length
+    for (const { morph, mask } of sections) {
+      if (
+        !Number.isInteger(morph) ||
+        morph < 0 ||
+        morph > 100 ||
+        !Number.isInteger(mask) ||
+        mask < 0 ||
+        mask > allVoices
+      )
+        throw new RangeError('Invalid arrangement section')
+      bytes[at++] = morph
+      bytes[at++] = mask
+    }
+  }
   return base64url(bytes)
 }
 
@@ -210,14 +255,16 @@ export function decodeSong(value: string): Song | null {
   // лишние биты последнего символа у нестандартных вариантов base64.
   if (
     typeof value !== 'string' ||
-    value.length > ((fixedLength + maxName * 4) * 4) / 3 ||
+    value.length > Math.ceil((maxBytes * 4) / 3) ||
     !/^[A-Za-z0-9_-]+$/.test(value)
   )
     return null
   try {
     const binary = atob(value.replaceAll('-', '+').replaceAll('_', '/'))
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
-    if (bytes.length < fixedLength || bytes[0] !== version || base64url(bytes) !== value) return null
+    if (bytes.length < fixedLength || base64url(bytes) !== value) return null
+    const version = bytes[0]
+    if (version !== 1 && version !== 2) return null
     const preset = bytes[1]!,
       bpm = bytes[2]!,
       swing = bytes[3]!,
@@ -225,9 +272,10 @@ export function decodeSong(value: string): Song | null {
       root = bytes[5]!
     if (preset >= presets.length || bpm < 60 || bpm > 180 || swing > 60 || morph > 100 || root > 11)
       return null
-    if (bytes.length !== fixedLength + bytes[6]!) return null
+    const nameEnd = fixedLength + bytes[6]!
+    if (version === 1 ? bytes.length !== nameEnd : bytes.length <= nameEnd) return null
     const name = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(
-      bytes.subarray(fixedLength),
+      bytes.subarray(fixedLength, nameEnd),
     )
     if (
       !name.trim() ||
@@ -255,7 +303,22 @@ export function decodeSong(value: string): Song | null {
       if (a.includes(3) || b.includes(3)) return null
       tracks.push({ a, b, volume, muted: !!(flags & 1), solo: !!(flags & 2), locked: !!(flags & 4) })
     }
-    return { name, preset, bpm, swing, morph, root, tracks }
+    const song: Song = { name, preset, bpm, swing, morph, root, tracks }
+    if (version === 2) {
+      const count = bytes[nameEnd]! & 63
+      const mode = bytes[nameEnd]! >> 6
+      if (mode === 3 || !barCounts.includes(count) || bytes.length !== nameEnd + 1 + 2 * count) return null
+      const arrangement: Section[] = []
+      for (let i = nameEnd + 1; i < bytes.length; i += 2) {
+        const morph = bytes[i]!,
+          mask = bytes[i + 1]!
+        if (morph > 100 || mask > allVoices) return null
+        arrangement.push({ morph, mask })
+      }
+      song.arrangement = arrangement
+      if (mode) song.arranged = mode === 2
+    }
+    return song
   } catch {
     // Браузер отвергает некорректные данные base64 и UTF-8.
     return null

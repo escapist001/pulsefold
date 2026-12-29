@@ -9,6 +9,10 @@ export interface Track {
   solo: boolean
   locked: boolean
 }
+export interface Section {
+  morph: number // Положение A/B на один такт, 0..100.
+  mask: number // Бит 1 << voice разрешает дорожку, 0 оставляет такт пустым.
+}
 export interface Song {
   name: string
   preset: number // 0..5, определяет обложку
@@ -17,5 +21,7 @@ export interface Song {
   morph: number // 0..100
   root: number // 0..11, C..B
   tracks: Track[] // в порядке voices
+  arrangement?: Section[]
+  arranged?: boolean // Можно переключиться на один такт, сохранив последовательность.
 }
 export type Hit = { voice: number; step: number; velocity: number; note: number }

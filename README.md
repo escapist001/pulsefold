@@ -1,10 +1,21 @@
-# Pulsefold
+# Pulsefold 2.0
 
-**Draw two beats. Play everything between them.** Pulsefold is a browser instrument that turns two drum patterns into an editable loop. Each hit has its own intensity as you move the fader. Send the whole composition as a link or print a poster someone can scan and remix.
+**Draw two beats. Arrange a song. Share the score in one QR code.** Pulsefold turns two patterns into a performance by changing the blend and the instruments on each bar. Open a shared poster, mute a part in the breakdown, then bring all five stems into your music software.
 
 [**Play Pulsefold**](https://escapist001.github.io/pulsefold/) · [Demo video and sample files](https://github.com/escapist001/pulsefold/releases/latest) · [Русская версия](docs/ru.md) · [Design system](DESIGN.md) · [Builds and tests](https://github.com/escapist001/pulsefold/actions/workflows/pages.yml)
 
 [![Pulsefold playing surface showing the five rings of Solar Drift, a five-channel mixer and the A/B blend control](public/preview.jpg)](https://escapist001.github.io/pulsefold/)
+
+## New in 2.0
+
+[![An eight-bar arrangement with five color-coded instruments over the exploded 3D wheel](docs/arrangement.jpg)](https://escapist001.github.io/pulsefold/#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw)
+
+[Play the eight-bar build](https://escapist001.github.io/pulsefold/#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw)
+
+1. Select **Song** to hear an eight-bar build. Select any numbered bar to edit its five voices and its A/B blend. Orange tracks playback, a white outline marks the bar you edit.
+2. Choose **2, 4, 8 or 16 bars**. Extend a phrase by repeating it, reverse the order or copy a bar into the next slot. The Fill menu writes a new arrangement in one undoable step. Loop keeps your arrangement while you record.
+3. Use **Import MIDI** to reinterpret a local file on Pulsefold's five voices. The import preview asks before replacing your work. Undo restores the previous project.
+4. **Export** renders the active arrangement as a stereo WAV, a five-part MIDI or a ZIP with five aligned stereo WAVs. **Share** carries both patterns and the full arrangement, including disabled voices. Original 1.0 links still work.
 
 ## A first take
 
@@ -63,7 +74,9 @@ Browser tests use local Chrome by default. In CI, Playwright runs the production
 
 ## Boundaries
 
-A project is one bar with 16 steps. WAV and MIDI repeat that bar up to eight times. The master volume sets your listening level. Track levels are part of the export. REC captures pad hits, and never requests microphone access.
+Each of the two source patterns is one bar of 16 steps. Song mode automates the blend and voice selection over up to 16 bars. Edits to A or B apply throughout. Loop exports up to eight repeats. Master volume only affects monitoring. Track levels and mute/solo are part of the export. Each WAV stem has its own soft saturation, so their sum can sound slightly different from the stereo mix. REC captures pad hits without microphone access.
+
+The MIDI reader accepts Standard MIDI Files (type 0 or 1, PPQ, 4/4, up to 2 MiB). It takes the first two bars with notes, duplicates a single bar, rounds to sixteenths, maps channel 10 percussion and fits other notes to bass and pluck phrases. For the original swing, mix, arrangement and both source patterns, use the editable link.
 
 Drafts and named copies live in the current browser. Clearing site data removes them. Save a link before switching devices. Anyone with a link can read its contents. No account, analytics or remote audio processing is required. After a successful first load on HTTPS or localhost, the production app can reopen offline while the browser retains its cache.
 

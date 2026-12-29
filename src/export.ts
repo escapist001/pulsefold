@@ -1,5 +1,5 @@
 import { renderLoop } from './audio.ts'
-import { hitsAt, stepSeconds } from './model.ts'
+import { arrangedBars, atBar, hitsAt, stepSeconds } from './model.ts'
 import { steps, voices, type Song } from './types.ts'
 
 const sampleRate = 44_100
@@ -7,7 +7,8 @@ const ticksPerBeat = 960
 const ticksPerBar = ticksPerBeat * 4
 const encoder = new TextEncoder()
 
-function checkBars(bars: number) {
+function checkBars(song: Song, bars: number) {
+  if (bars === 16 && arrangedBars(song)) return
   if (![1, 2, 4, 8].includes(bars)) throw new RangeError('Expected 1, 2, 4 or 8 bars')
 }
 
@@ -17,7 +18,7 @@ function pcm16(sample: number): number {
 }
 
 export function exportWav(song: Song, bars: number): Blob {
-  checkBars(bars)
+  checkBars(song, bars)
   const [left, right] = renderLoop(song, bars, sampleRate)
   const blockAlign = 4 // Два канала по 16 бит в одном кадре.
   const size = left.length * blockAlign
@@ -67,7 +68,7 @@ function track(body: number[], rest: number): Uint8Array<ArrayBuffer> {
 }
 
 export function exportMidi(song: Song, bars: number): Blob {
-  checkBars(bars)
+  checkBars(song, bars)
   const total = bars * ticksPerBar
   const tempo = Math.round(60_000_000 / song.bpm)
   const conductor = track(
@@ -95,10 +96,18 @@ export function exportMidi(song: Song, bars: number): Blob {
   // Берём времена из живого секвенсора. Округление абсолютных позиций внутри
   // такта удерживает границы тактов на месте даже при дробном сдвиге swing.
   let elapsed = 0
-  const bar = Array.from({ length: steps }, (_, step) => {
+  const grid = Array.from({ length: steps }, (_, step) => {
     const start = Math.round(elapsed)
     elapsed += (stepSeconds(song, step) * song.bpm * ticksPerBeat) / 60
-    return { start, length: Math.round(elapsed) - start, hits: hitsAt(song, step) }
+    return { start, length: Math.round(elapsed) - start }
+  })
+  const score = Array.from({ length: bars }, (_, b) => {
+    const section = atBar(song, b)
+    return grid.map(({ start, length }, step) => ({
+      tick: b * ticksPerBar + start,
+      length,
+      hits: hitsAt(section, step),
+    }))
   })
 
   const parts = voices.map((name, voice) => {
@@ -108,11 +117,10 @@ export function exportMidi(song: Song, bars: number): Blob {
     if (voice === 3) body.push(0, 0xc0 | channel, 38) // Synth Bass 1
     if (voice === 4) body.push(0, 0xc0 | channel, 12) // Marimba
     let cursor = 0
-    for (let b = 0; b < bars; b++) {
-      for (const { start, length, hits } of bar) {
+    for (const bar of score) {
+      for (const { tick, length, hits } of bar) {
         const hit = hits.find((h) => h.voice === voice)
         if (!hit || hit.velocity <= 0) continue
-        const tick = b * ticksPerBar + start
         const velocity = Math.max(1, Math.min(127, Math.round(hit.velocity * 127)))
         // Отпускаем ноту до следующей атаки, чтобы синтезаторы различали повторы.
         const duration = Math.round(length * (channel === 9 ? 0.4 : 0.9))

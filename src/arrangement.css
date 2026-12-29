@@ -1,0 +1,401 @@
+.studio header {
+  margin-bottom: clamp(12px, 2vh, 24px);
+}
+.arr {
+  margin: 0 4px 16px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.arr-tools,
+.arr-settings,
+.switcher,
+.arr-edit,
+.arr-voices,
+.arr-edit label,
+.arr-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.arr-tools {
+  gap: 16px;
+}
+.arr-intro {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.arr-midi {
+  margin-left: auto;
+}
+.arr button,
+.arr select {
+  border-radius: 9px;
+  min-height: 36px;
+  padding: 0 12px;
+  gap: 7px;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+}
+.arr-tools button:hover,
+.arr-tools label:hover {
+  background: #24252711;
+}
+.arr-tools svg {
+  width: 16px;
+  height: 16px;
+}
+.switcher {
+  background: #22232515;
+  padding: 3px;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 1px 3px #0001,
+    0 1px 1px #fff;
+  gap: 2px;
+}
+.switcher button {
+  min-height: 33px;
+  color: #494a4d;
+}
+.switcher [aria-pressed='true'],
+.switcher [aria-pressed='true']:hover {
+  background: var(--plastic);
+  box-shadow:
+    0 1px 4px #19191a30,
+    inset 0 1px white;
+  color: var(--ink);
+}
+.switcher [aria-pressed='true'] svg {
+  stroke: #d83c0c;
+  stroke-width: 2.5;
+}
+.arr-settings label {
+  position: relative;
+  gap: 2px;
+  border-radius: 8px;
+}
+.arr-settings label span {
+  font-weight: 600;
+  padding-left: 9px;
+}
+.arr-settings label svg {
+  position: absolute;
+  right: 6px;
+  pointer-events: none;
+}
+.arr select {
+  background: transparent;
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  padding: 0 27px 0 9px;
+}
+.arr-settings button {
+  width: 36px;
+  padding: 0;
+}
+.arr-settings .arr-start {
+  background: #242527;
+  color: #fff;
+}
+.arr-start svg {
+  fill: currentColor;
+  width: 14px;
+}
+.arr-settings .arr-start:hover {
+  background: #444;
+}
+.arr output,
+.arr-bars button {
+  font: 500 12px var(--mono);
+}
+.arr-deck {
+  margin: 12px -4px 0;
+  background: linear-gradient(130deg, #232426, #16171a);
+  border-radius: 20px;
+  box-shadow:
+    inset 0 2px 6px #0008,
+    0 2px 1px #fff9;
+  padding: 14px 16px 8px;
+  color: #fff;
+  animation: open-deck 0.24s ease-out;
+}
+@keyframes open-deck {
+  from {
+    transform: translateY(-5px);
+    opacity: 0.2;
+  }
+}
+.arr-bars {
+  display: grid;
+  overflow-x: auto;
+  gap: 6px;
+  scrollbar-width: thin;
+  padding: 3px;
+}
+.arr-bars button {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  background: #ffffff0b;
+  padding: 6px 10px 9px;
+  border: 1px solid #ffffff0f;
+  color: #c5c6c7;
+  gap: 5px;
+}
+.arr-bars button[aria-pressed='true'] {
+  background: #ffffff18;
+  border-color: #fff;
+  color: white;
+}
+.arr-bars button:hover {
+  background: #ffffff21;
+}
+.arr-bars button[data-playing='true'] {
+  box-shadow: inset 0 -4px var(--signal);
+  background: #ff63221c;
+  color: white;
+}
+.arr-bars button:focus-visible {
+  outline-offset: 0;
+}
+.arr-bars b {
+  grid-column: 2;
+  grid-row: 1;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+}
+.parts {
+  grid-column: 1/-1;
+  display: grid;
+  gap: 3px;
+}
+.parts i {
+  height: 4px;
+  border-radius: 2px;
+  transition: background 0.16s;
+}
+.arr-edit {
+  margin: 6px 3px 0;
+  gap: 14px;
+}
+.arr-edit strong {
+  font: 500 13px var(--mono);
+  white-space: nowrap;
+  min-width: 55px;
+}
+.arr-edit label {
+  margin-left: auto;
+  font: 500 12px var(--mono);
+}
+.arr-edit output {
+  width: 4ch;
+  text-align: right;
+}
+.arr-edit input {
+  width: clamp(110px, 13vw, 200px);
+  cursor: pointer;
+  height: 30px;
+}
+.arr-voices {
+  gap: 3px;
+}
+.arr-voices button {
+  padding-inline: 9px;
+  font-size: 12px;
+}
+.arr-voices button:hover {
+  background: #ffffff11;
+}
+.arr-voices button[aria-pressed='false'] {
+  color: #a7a7a9;
+}
+.arr-voices i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.arr-voices button[aria-pressed='false'] i {
+  background: #595a5b !important;
+}
+.bank-note {
+  display: block;
+  color: #444;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.mid-drop {
+  width: 100%;
+  margin: 16px 0;
+  display: grid;
+  justify-items: center;
+  padding: 24px 12px;
+  border: 2px dashed #a6a6a5;
+  background: #fff7;
+  border-radius: 14px;
+}
+.mid-drop:hover {
+  border-color: var(--signal);
+}
+.mid-drop small {
+  font: 500 12px var(--mono);
+}
+.options.formats button {
+  padding-inline: 5px;
+  flex: 1;
+}
+.options.formats span {
+  font-size: 11px;
+}
+@media (min-width: 920px) and (max-height: 900px) {
+  .studio {
+    padding-block: 14px;
+  }
+  .studio header {
+    margin-bottom: 10px;
+  }
+  .arr {
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 1050px) {
+  .arr-edit {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .arr-voices button {
+    padding-inline: 6px;
+  }
+  .arr-settings {
+    gap: 2px;
+  }
+  .arr-tools {
+    gap: 6px;
+  }
+}
+@media (max-width: 919px) {
+  .arr-intro {
+    display: none;
+  }
+  .arr-tools {
+    flex-wrap: wrap;
+  }
+  .arr-settings {
+    order: 3;
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+  .arr-edit label {
+    width: 100%;
+  }
+  .arr-edit input {
+    flex: 1;
+  }
+  .arr-voices {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .arr-voices button {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 610px) {
+  .arr {
+    margin: 0 1px 13px;
+  }
+  .arr-tools button {
+    font-size: 12px;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .arr-deck {
+    padding: 9px 7px 4px;
+    margin: 6px -1px 0;
+    border-radius: 14px;
+  }
+  .arr-bars {
+    gap: 4px;
+  }
+  .arr-bars button,
+  .arr-bars b,
+  .arr-bars span {
+    display: block;
+    text-align: center;
+    padding: 0;
+  }
+  .arr-bars button {
+    padding: 5px 3px;
+  }
+  .parts {
+    margin: 4px auto;
+  }
+  .arr-edit {
+    row-gap: 0;
+  }
+  .arr-edit strong {
+    display: none;
+  }
+  .arr-voices button {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .arr-settings label span {
+    display: none;
+  }
+  .arr-settings label select {
+    padding-left: 4px;
+    padding-right: 20px;
+  }
+  .arr-settings output {
+    font-size: 11px;
+  }
+  .arr-edit input {
+    margin: 0;
+  }
+  .arr-settings button {
+    width: 32px;
+    min-height: 32px;
+  }
+  .arr-midi {
+    padding-right: 0 !important;
+  }
+  .arr-voices {
+    min-width: 100%;
+  }
+  .arr-edit label {
+    padding: 0 5px;
+  }
+}
+@media (max-width: 390px) {
+  .arr-tools {
+    font-size: 11px;
+  }
+  .arr-settings output {
+    display: none;
+  }
+  .arr-tools .switcher svg {
+    display: none;
+  }
+  .arr-voices button {
+    font-size: 10px;
+    padding-inline: 2px;
+  }
+  .arr-voices i {
+    width: 6px;
+    height: 6px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arr-deck {
+    animation: none;
+  }
+  .parts i {
+    transition: none;
+  }
+}

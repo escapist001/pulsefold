@@ -10,6 +10,8 @@ import type { Bank, Song, Track } from './types.ts'
 import { Panel } from './Panel.tsx'
 import { Sequencer, type Translate } from './Sequencer.tsx'
 import { Bounce, Share, Guide, Library } from './dialogs.tsx'
+import { Arrangement, ImportDialog } from './Arrangement.tsx'
+import { arrangedBars, atBar } from './model.ts'
 
 const draft = 'pulsefold.draft.v1'
 function read(key: string) {
@@ -24,12 +26,26 @@ const initial = shared ?? decodeSong(read(draft) ?? '') ?? presets[0]
 const history = createHistory(initial)
 const audio = new Engine(() => history.song)
 const position = () => audio.position()
-type Dialog = 'export' | 'guide' | 'share' | 'library' | null
+type Dialog = 'export' | 'guide' | 'share' | 'library' | 'import' | null
 
 function App() {
   const [song, showSong] = useState(initial)
   const [, refresh] = useState(0)
   const [playing, setPlaying] = useState(false)
+  const [picked, selectBar] = useState(0)
+  const [audible, setAudible] = useState(0)
+  const count = arrangedBars(song)
+  const selected = Math.min(picked, Math.max(0, count - 1))
+  const current = playing && count ? audible % count : selected
+  const heard = atBar(song, current)
+  useEffect(() => {
+    if (!playing || !count) {
+      setAudible(0)
+      return
+    }
+    const timer = window.setInterval(() => setAudible(audio.bar()), 35)
+    return () => window.clearInterval(timer)
+  }, [playing, count])
   const [recording, setRecording] = useState(false)
   const [dialog, setDialog] = useState<Dialog>(null)
   const [master, setMaster] = useState(80)
@@ -48,6 +64,9 @@ function App() {
   )
   const started = useRef(false)
   const bank: Bank = song.morph < 50 ? 'a' : 'b'
+  useEffect(() => {
+    if (count) setRecording(false)
+  }, [count])
   const close = () => setDialog(null)
   const sync = useCallback(() => {
     showSong(history.song)
@@ -118,6 +137,10 @@ function App() {
     }
   }, [audioError])
   function record() {
+    if (count) {
+      setNotice(t('Switch to Loop to record into A or B', 'Перейди в «Цикл» для записи ритма A или B'))
+      return
+    }
     if (!recording) {
       if (!started.current) play()
       setNotice(t('Tap the colored pads or play keys 1–5', 'Играй на цветных клавишах или нажимай 1–5'))
@@ -203,6 +226,8 @@ function App() {
     setNotice(t('Pattern copied to ', 'Рисунок скопирован в ') + target.toUpperCase())
   }
   function choose(s: Song) {
+    selectBar(0)
+    if (started.current) play()
     setRecording(false)
     set(s)
     close()
@@ -214,7 +239,7 @@ function App() {
           <img src="./mark.svg" width="38" height="38" alt="" />
           Pulsefold
         </h1>
-        <span className="descriptor">{t('Rhythm machine', 'Драм-машина')}</span>
+        <span className="descriptor">{t('Rhythm studio', 'Ритм-студия')} 2.0</span>
         <nav>
           <button
             className="language"
@@ -241,6 +266,11 @@ function App() {
           </button>
         </nav>
       </header>
+      <Arrangement
+        {...{ song, t, playing, play, current, selected, update, gesture }}
+        select={selectBar}
+        open={() => setDialog('import')}
+      />
       <div className="machine" data-playing={playing}>
         <div className="screws" aria-hidden="true">
           <i />
@@ -250,7 +280,8 @@ function App() {
         </div>
         <Sequencer
           {...gesture}
-          {...{ song, bank, t, playing, play, paint, position, accent, setAccent, recording, record }}
+          song={heard}
+          {...{ bank, t, playing, play, paint, position, accent, setAccent, recording, record }}
         />
         <Panel
           {...{ song, t, gesture, bank, playing, position, update, track, master, undo, redo, duplicate }}
@@ -308,6 +339,7 @@ function App() {
         </div>
       )}
       {dialog === 'guide' && <Guide {...{ close, t }} />}
+      {dialog === 'import' && <ImportDialog {...{ close, t, choose }} />}
       {dialog === 'export' && <Bounce {...{ close, t, song }} />}
       {dialog === 'share' && <Share {...{ close, t, song }} />}
       {dialog === 'library' && <Library {...{ close, t, song, choose }} />}
