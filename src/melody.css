@@ -1,0 +1,249 @@
+.controls .actions:has(.melody-key) {
+  grid-template-columns: 42px 42px 0.86fr 0.93fr 1fr 1.24fr;
+  gap: 8px;
+}
+.controls .actions .melody-key {
+  color: white;
+  background: linear-gradient(#454648, #2a2b2c);
+  gap: 5px;
+}
+.controls .actions .melody-key svg {
+  width: 17px;
+}
+@container mixer (min-width:481px) and (max-width:560px) {
+  .controls .actions .melody-key {
+    font-size: 13px;
+    gap: 3px;
+    padding-inline: 1px;
+  }
+}
+@container mixer (max-width:480px) {
+  .controls .actions:has(.melody-key) {
+    grid-template-columns: 40px 40px 0.84fr 0.94fr 42px 1.2fr;
+    gap: 6px;
+  }
+  .controls .actions .melody-key span,
+  .controls .actions .variation svg {
+    display: none;
+  }
+}
+@container mixer (max-width:330px) {
+  .controls .actions:has(.melody-key) {
+    grid-template-columns: 34px 34px 1fr 1fr 34px 1.32fr;
+    gap: 4px;
+  }
+  .controls .actions .key {
+    font-size: 11px;
+  }
+}
+
+dialog:has(.melody) {
+  width: min(770px, 94vw);
+}
+.melody {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.mel-tools,
+.mel-options,
+.mel-display {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.melody .key {
+  height: 44px;
+  justify-content: center;
+}
+.mel-tools .key,
+.mel-options .key {
+  font-size: 14px;
+  min-width: 93px;
+}
+.mel-tools i,
+.mel-options i,
+.mel-row button i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.mel-tools button[aria-pressed='true'],
+.mel-options button[aria-pressed='true'] {
+  background: #292a2c;
+  box-shadow: var(--pressed);
+  color: white;
+}
+.mel-options button[aria-pressed='true'] i {
+  background: #ff632d;
+}
+.mel-tools .mel-play,
+.mel-options .key:last-child {
+  margin-left: auto;
+}
+.mel-screen {
+  background: linear-gradient(150deg, #303134, #191a1b);
+  border-radius: 18px;
+  padding: 15px;
+  color: #e4e6ea;
+  box-shadow:
+    inset 0 2px 6px #000b,
+    0 1px 1px #fff;
+  font: 500 12px var(--mono);
+}
+.mel-display {
+  padding: 0 2px 13px;
+  font-size: 13px;
+  gap: 18px;
+}
+.mel-display strong {
+  color: var(--tone);
+}
+.mel-display span:last-child {
+  margin-left: auto;
+}
+.mel-grid {
+  display: grid;
+  grid-template-columns: calc(50% + 17px) 1fr;
+  gap: 5px;
+}
+.mel-half {
+  display: grid;
+  gap: 4px;
+}
+.mel-row {
+  display: grid;
+  grid-template-columns: 34px repeat(8, minmax(0, 1fr));
+  align-items: center;
+  gap: 4px;
+}
+.mel-half:last-child .mel-row {
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+}
+.mel-half:last-child .mel-row > span:first-child {
+  display: none;
+}
+.mel-row button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  height: 34px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: #414246;
+  color: #221e28;
+  box-shadow:
+    inset 0 1px #ffffff15,
+    0 1px 2px #1119;
+  cursor: pointer;
+}
+.mel-row button:nth-child(4n + 2) {
+  background: #505156;
+}
+.mel-row button.mel-ghost {
+  box-shadow: inset 0 0 0 1px var(--tone);
+}
+.mel-row button[aria-pressed='true'] {
+  background: var(--tone);
+  box-shadow:
+    inset 0 1px 2px #fffc,
+    inset 0 -2px 2px #24173740,
+    0 2px 4px #1119;
+}
+.mel-row button i {
+  height: 7px;
+  width: 7px;
+}
+.mel-row button.mel-now {
+  outline: 1px solid #fff9;
+}
+.mel-row button.mel-now[aria-pressed='true'] {
+  outline: 2px solid white;
+  filter: brightness(1.2);
+}
+.mel-row button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 1px;
+  z-index: 1;
+}
+.mel-count {
+  text-align: center;
+  font-size: 11px;
+  color: #bec0c4;
+  padding-top: 3px;
+}
+.mel-count span:nth-child(4n + 2) {
+  color: white;
+}
+.mel-count span.mel-index {
+  color: var(--tone);
+  font-weight: bold;
+}
+@media (hover: hover) {
+  .mel-row button:hover {
+    filter: brightness(1.23);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mel-row button:active {
+    transform: translateY(2px);
+  }
+}
+@media (max-width: 640px) {
+  dialog:has(.melody) {
+    max-height: 96svh;
+  }
+  dialog .dialog-content:has(.melody) {
+    gap: 12px;
+    padding: 16px;
+  }
+  .melody {
+    gap: 12px;
+  }
+  .mel-screen {
+    padding: 12px 10px 10px;
+  }
+  .mel-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .mel-row,
+  .mel-half:last-child .mel-row {
+    grid-template-columns: 28px repeat(8, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .mel-half:last-child .mel-row > span:first-child {
+    display: block;
+  }
+  .mel-half {
+    gap: 3px;
+  }
+  .mel-row button {
+    height: clamp(24px, 3.1svh, 32px);
+  }
+  .mel-row span {
+    font-size: 11px;
+  }
+  .mel-display {
+    padding-bottom: 10px;
+    font-size: 12px;
+  }
+  .mel-tools .key,
+  .mel-options .key {
+    padding-inline: 8px;
+    gap: 5px;
+    min-width: 0;
+    font-size: 13px;
+    flex: 1;
+  }
+  .mel-tools .mel-play {
+    flex: 1.35;
+  }
+  .melody p {
+    font-size: 13px;
+    line-height: 1.45;
+  }
+}

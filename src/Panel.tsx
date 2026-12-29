@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react'
-import { Dices, LockKeyhole, LockKeyholeOpen, Undo2, Redo2, CopyCheck } from 'lucide-react'
+import { Dices, LockKeyhole, LockKeyholeOpen, Undo2, Redo2, CopyCheck, Music2 } from 'lucide-react'
 import type { Song, Track, Bank } from './types.ts'
 import { voices } from './types.ts'
 import { colors } from './radial.ts'
@@ -36,6 +36,7 @@ interface Props {
   canRedo: boolean
   variation: () => void
   rhythm: () => void
+  melody: () => void
   duplicate: () => void
 }
 export function Panel({
@@ -58,6 +59,7 @@ export function Panel({
   canRedo,
   variation,
   rhythm,
+  melody,
   duplicate,
 }: Props) {
   const [hit, setHit] = useState(-1)
@@ -89,6 +91,7 @@ export function Panel({
   const other = bank === 'a' ? 'B' : 'A'
   const action = t('Copy', 'Копировать') + ' ' + bank.toUpperCase() + ' → ' + other
   const allLocked = song.tracks.every((l) => l.locked)
+  const melodyLocked = song.tracks[3].locked && song.tracks[4].locked
   const variationName = t('Variation', 'Вариация')
   return (
     <section className="controls" aria-label={t('Mixer', 'Микшер')}>
@@ -274,6 +277,18 @@ export function Panel({
           }
         >
           {t('Rhythm', 'Ритм')}
+        </button>
+        <button
+          className="key melody-key"
+          disabled={melodyLocked}
+          aria-label={t('Melody', 'Мелодия')}
+          title={
+            melodyLocked ? t('Unlock Bass or Pluck', 'Сними защиту с Bass или Pluck') : t('Melody', 'Мелодия')
+          }
+          onClick={melody}
+        >
+          <Music2 />
+          <span>{t('Melody', 'Мелодия')}</span>
         </button>
         <button
           className="key variation"

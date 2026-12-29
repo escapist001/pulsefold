@@ -26,6 +26,12 @@ Select **A** or **B**, open **Rhythm** and choose the hi-hat. Set **Hits** to 5 
 
 Apply the rhythm to replace just that instrument in the selected pattern. One **Undo** brings the previous part back.
 
+### Write a bass line
+
+Open **Melody** (♪) and choose **Bass** or **Pluck**. Each column is a sixteenth note. Tap a cell to hear the note, then tap another row to move it up or down. Tap the same cell again to clear it. Use **Accent** or Shift + click for a louder note. With a keyboard, move with the arrow keys and press Enter to edit.
+
+**Listen** loops the selected instrument at the track’s tempo and swing. The two patterns share a pitch at each step, so the melody stays in tune as you blend them. Outlines show notes from the other pattern. **Apply** saves both instruments together. One undo restores the previous take.
+
 ## Arrange a track
 
 Open the [eight-bar version of Solar Drift](https://escapist001.github.io/pulsefold/#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw) in **Song** mode. Orange follows playback. The white outline marks the bar you’re editing.

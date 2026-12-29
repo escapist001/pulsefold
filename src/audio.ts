@@ -406,13 +406,13 @@ export class Engine {
     if (out) out.master.gain.setTargetAtTime(this.level, out.context.currentTime, 0.008)
   }
 
-  async preview(voice: number) {
+  async preview(voice: number, interval = 0) {
     if (!Number.isInteger(voice) || voice < 0 || voice >= voices.length) return
     const token = this.generation
     const output = await this.unlock()
     if (token !== this.generation) return
     const song = this.readSong()
-    const note = [36, 38, 42, 36 + song.root, 60 + song.root][voice]!
+    const note = [36, 38, 42, 36 + song.root + interval, 60 + song.root + interval][voice]!
     const velocity = song.tracks[voice]!.volume / 100
     const hit = { voice, note, velocity, step: 0 }
     this.buffer(hit, output.context)

@@ -8,6 +8,7 @@ export interface Track {
   muted: boolean
   solo: boolean
   locked: boolean
+  pitches?: number[] // Bass и Pluck. Общие для A и B интервалы от тоники в полутонах.
 }
 export interface Section {
   morph: number // Положение A/B на один такт, 0..100.

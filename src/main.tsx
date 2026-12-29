@@ -9,6 +9,7 @@ import { Engine } from './audio.ts'
 import type { Bank, Song, Track } from './types.ts'
 import { Panel } from './Panel.tsx'
 import { RhythmDialog } from './RhythmDialog.tsx'
+import { MelodyDialog } from './MelodyDialog.tsx'
 import { Sequencer, type Translate } from './Sequencer.tsx'
 import { Bounce, Share, Guide } from './dialogs.tsx'
 import { Library } from './Library.tsx'
@@ -29,7 +30,7 @@ const initial = shared ?? decodeSong(read(draft) ?? '') ?? presets[0]
 const history = createHistory(initial)
 const audio = new Engine(() => history.song)
 const position = () => audio.position()
-type Dialog = 'export' | 'guide' | 'share' | 'library' | 'import' | 'rhythm' | null
+type Dialog = 'export' | 'guide' | 'share' | 'library' | 'import' | 'rhythm' | 'melody' | null
 
 function App() {
   const [song, showSong] = useState(initial)
@@ -309,6 +310,10 @@ function App() {
             if (started.current) play()
             setDialog('rhythm')
           }}
+          melody={() => {
+            if (started.current) play()
+            setDialog('melody')
+          }}
           variation={() => set(mutate(song, bank, Math.floor(Math.random() * 4294967296)))}
         />
       </div>
@@ -352,6 +357,15 @@ function App() {
         <div className="notice" role="status">
           {notice}
         </div>
+      )}
+      {dialog === 'melody' && (
+        <MelodyDialog
+          {...{ song, bank, t, master, close }}
+          apply={(next) => {
+            set(next)
+            close()
+          }}
+        />
       )}
       {dialog === 'rhythm' && (
         <RhythmDialog

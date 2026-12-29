@@ -136,7 +136,7 @@ export function velocityAt(track: Track, step: number, morph: number): number {
 
 // Цифра задаёт ступень минорной пентатоники, включая ноты для пустых ячеек.
 // При рисовании и смене банка высота голоса на данном шаге остаётся прежней.
-const degrees = [0, 3, 5, 7, 10, 12]
+export const degrees = [0, 3, 5, 7, 10, 12] as const
 const phrases = [
   ['0000 0030 4400 0031', '3301 2302 4432 0102'],
   ['0003 0144 2212 0003', '1413 3322 1012 3243'],
@@ -148,6 +148,39 @@ const phrases = [
 
 const drums = [36, 38, 42]
 
+export function phrase(song: Song, voice: number) {
+  return song.tracks[voice]!.pitches ?? phrases[song.preset]![voice - 3]!
+}
+
+export function editPitch(
+  song: Song,
+  voice: number,
+  bank: Bank,
+  step: number,
+  interval: number,
+  accent = false,
+): Song {
+  if (
+    (voice !== 3 && voice !== 4) ||
+    song.tracks[voice]!.locked ||
+    !Number.isInteger(step) ||
+    step < 0 ||
+    step >= steps ||
+    !degrees.some((n) => n === interval)
+  )
+    return song
+  const lane = song.tracks[voice]!
+  const pitches = phrase(song, voice).slice()
+  const notes = lane[bank].slice()
+  const previous = notes[step]!
+  const same = pitches[step] === interval
+  notes[step] = accent ? (same && previous === 2 ? 1 : 2) : same && previous ? 0 : previous || 1
+  pitches[step] = interval
+  const next: Track = { ...lane, [bank]: notes, pitches }
+  if (pitches.every((n, i) => n === phrases[song.preset]![voice - 3]![i])) delete next.pitches
+  return { ...song, tracks: song.tracks.map((t, i) => (i === voice ? next : t)) }
+}
+
 export function hitsAt(song: Song, step: number): Hit[] {
   const solo = song.tracks.some((t) => t.solo)
   const hits: Hit[] = []
@@ -155,8 +188,7 @@ export function hitsAt(song: Song, step: number): Hit[] {
     if (lane.muted || (solo && !lane.solo)) return
     const velocity = velocityAt(lane, step, song.morph) * (lane.volume / 100)
     if (velocity <= 0) return
-    const note =
-      drums[voice] ?? (voice === 3 ? 36 : 60) + song.root + phrases[song.preset]![voice - 3]![step]!
+    const note = drums[voice] ?? (voice === 3 ? 36 : 60) + song.root + phrase(song, voice)[step]!
     hits.push({ voice, step, velocity, note })
   })
   return hits
@@ -202,7 +234,7 @@ const headerLength = 7
 const trackLength = 10
 const fixedLength = headerLength + trackLength * voices.length
 const maxName = 48
-const maxBytes = fixedLength + maxName * 4 + 1 + 2 * Math.max(...barCounts)
+const maxBytes = fixedLength + maxName * 4 + 1 + 2 * Math.max(...barCounts) + 17
 
 function base64url(bytes: Uint8Array): string {
   return btoa(String.fromCharCode(...bytes))
@@ -215,8 +247,19 @@ export function encodeSong(song: Song): string {
   const name = new TextEncoder().encode(song.name)
   const sections = song.arrangement
   if (sections && !barCounts.includes(sections.length)) throw new RangeError('Invalid arrangement length')
-  const bytes = new Uint8Array(fixedLength + name.length + (sections ? 1 + 2 * sections.length : 0))
-  bytes.set([sections ? 2 : 1, song.preset, song.bpm, song.swing, song.morph, song.root, name.length])
+  // В v3 перед аранжировкой храним маску двух тембров и по 8 байт на изменённую партию.
+  const pitchMask = Number(!!song.tracks[3]?.pitches) + 2 * Number(!!song.tracks[4]?.pitches)
+  const extra = pitchMask === 3 ? 17 : pitchMask ? 9 : 0
+  const bytes = new Uint8Array(fixedLength + name.length + extra + (sections ? 1 + 2 * sections.length : 0))
+  bytes.set([
+    pitchMask ? 3 : sections ? 2 : 1,
+    song.preset,
+    song.bpm,
+    song.swing,
+    song.morph,
+    song.root,
+    name.length,
+  ])
   let at = headerLength
   for (const lane of song.tracks) {
     bytes[at++] = lane.volume
@@ -228,8 +271,18 @@ export function encodeSong(song: Song): string {
     }
   }
   bytes.set(name, fixedLength)
+  at = fixedLength + name.length
+  if (pitchMask) {
+    bytes[at++] = pitchMask
+    for (const voice of [3, 4]) {
+      const pitches = song.tracks[voice]!.pitches
+      if (!pitches) continue
+      if (pitches.length !== steps || Array.from(pitches).some((p) => !degrees.some((d) => d === p)))
+        throw new RangeError('Invalid pitch')
+      for (let i = 0; i < steps; i += 2) bytes[at++] = pitches[i]! | (pitches[i + 1]! << 4)
+    }
+  }
   if (sections) {
-    at = fixedLength + name.length
     // Два старших бита различают три состояния поля arranged.
     const mode = song.arranged === undefined ? 0 : song.arranged ? 2 : 1
     bytes[at++] = (mode << 6) | sections.length
@@ -264,7 +317,7 @@ export function decodeSong(value: string): Song | null {
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0))
     if (bytes.length < fixedLength || base64url(bytes) !== value) return null
     const version = bytes[0]
-    if (version !== 1 && version !== 2) return null
+    if (version !== 1 && version !== 2 && version !== 3) return null
     const preset = bytes[1]!,
       bpm = bytes[2]!,
       swing = bytes[3]!,
@@ -304,12 +357,28 @@ export function decodeSong(value: string): Song | null {
       tracks.push({ a, b, volume, muted: !!(flags & 1), solo: !!(flags & 2), locked: !!(flags & 4) })
     }
     const song: Song = { name, preset, bpm, swing, morph, root, tracks }
-    if (version === 2) {
-      const count = bytes[nameEnd]! & 63
-      const mode = bytes[nameEnd]! >> 6
-      if (mode === 3 || !barCounts.includes(count) || bytes.length !== nameEnd + 1 + 2 * count) return null
+    at = nameEnd
+    if (version === 3) {
+      const mask = bytes[at++]!
+      if (mask < 1 || mask > 3) return null
+      for (const voice of [3, 4]) {
+        if (!(mask & (1 << (voice - 3)))) continue
+        if (at + 8 > bytes.length) return null
+        const pitches: number[] = []
+        for (let i = 0; i < steps; i += 2) {
+          const pair = bytes[at++]!
+          pitches.push(pair & 15, pair >> 4)
+        }
+        if (pitches.some((p) => !degrees.some((d) => d === p))) return null
+        tracks[voice]!.pitches = pitches
+      }
+    }
+    if (version === 2 || at < bytes.length) {
+      const count = bytes[at]! & 63
+      const mode = bytes[at]! >> 6
+      if (mode === 3 || !barCounts.includes(count) || bytes.length !== at + 1 + 2 * count) return null
       const arrangement: Section[] = []
-      for (let i = nameEnd + 1; i < bytes.length; i += 2) {
+      for (let i = at + 1; i < bytes.length; i += 2) {
         const morph = bytes[i]!,
           mask = bytes[i + 1]!
         if (morph > 100 || mask > allVoices) return null

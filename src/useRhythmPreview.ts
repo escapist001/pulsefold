@@ -66,5 +66,8 @@ export function useRhythmPreview(song: Song, row: number, bank: Bank, notes: num
     })
   }
 
-  return { playing, toggle, step, failed: status === 'failed' }
+  function audition(interval: number) {
+    if (!session.current) void engine.preview(row, interval).catch(() => setStatus('failed'))
+  }
+  return { playing, toggle, step, audition, failed: status === 'failed' }
 }
