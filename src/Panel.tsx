@@ -35,6 +35,7 @@ interface Props {
   canUndo: boolean
   canRedo: boolean
   variation: () => void
+  rhythm: () => void
   duplicate: () => void
 }
 export function Panel({
@@ -56,6 +57,7 @@ export function Panel({
   canUndo,
   canRedo,
   variation,
+  rhythm,
   duplicate,
 }: Props) {
   const [hit, setHit] = useState(-1)
@@ -262,6 +264,16 @@ export function Panel({
         <button className="key duplicate" title={action} aria-label={action} onClick={duplicate}>
           <CopyCheck />
           {bank.toUpperCase()} → {other}
+        </button>
+        <button
+          className="key rhythm-key"
+          disabled={allLocked}
+          onClick={rhythm}
+          title={
+            allLocked ? t('Unlock a voice first', 'Сними защиту хотя бы одной дорожки') : t('Rhythm', 'Ритм')
+          }
+        >
+          {t('Rhythm', 'Ритм')}
         </button>
         <button
           className="key variation"

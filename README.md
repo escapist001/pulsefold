@@ -20,6 +20,12 @@ The Solar Drift link opens an eight-bar track you can edit. Change the bass line
 
 Try [Glass Harbor · 86 BPM](https://escapist001.github.io/pulsefold/#AQFWMgAFDF4AAkAgAEJAAhBDAAACAEIAAgQCNgASURIRQhFSRE4AAkAgBEIAAlA8AAQgBCBCIEBIR2xhc3MgSGFyYm9y), [Velvet Transit · 128 BPM](https://escapist001.github.io/pulsefold/#AQKABgAIDlwAAgICAgJCAhJCAAACABIAQhBCNABhIWEhIGQhpEgAICAgYCQgJCA5AAIQCEFAQgghVmVsdmV0IFRyYW5zaXQ) or [Tidal Echo · 74 BPM](https://escapist001.github.io/pulsefold/#AQVKFgAHClgAAgAQAAIQAkA8AAABAAEAQQASLAAQQBBAEVERFEwAAhACEAJACARFAEIEIAQgEEIgVGlkYWwgRWNobw).
 
+### Try a five-hit rhythm
+
+Select **A** or **B**, open **Rhythm** and choose the hi-hat. Set **Hits** to 5 and **Accents** to 2. Listen to the hi-hat on its own and adjust **Shift** to move all five hits around the 16 steps. The preview follows the track’s tempo and swing.
+
+Apply the rhythm to replace just that instrument in the selected pattern. One **Undo** brings the previous part back.
+
 ## Arrange a track
 
 Open the [eight-bar version of Solar Drift](https://escapist001.github.io/pulsefold/#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw) in **Song** mode. Orange follows playback. The white outline marks the bar you’re editing.

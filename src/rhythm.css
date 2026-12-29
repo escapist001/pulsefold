@@ -1,0 +1,163 @@
+.controls .actions {
+  grid-template-columns: 42px 42px 0.86fr 1fr 1.12fr;
+  gap: 9px;
+}
+.controls .actions .key {
+  padding-inline: 6px;
+  min-width: 0;
+}
+.controls .actions .rhythm-key {
+  background: linear-gradient(#454648, #2a2b2c);
+  color: #fff;
+}
+.controls .actions .duplicate svg {
+  display: none;
+}
+.controls {
+  container-name: mixer;
+  container-type: inline-size;
+}
+@container mixer (max-width: 430px) {
+  .controls .actions .variation svg {
+    display: none;
+  }
+  .controls .actions {
+    gap: 6px;
+    grid-template-columns: 40px 40px 0.88fr 1fr 1.23fr;
+  }
+  .controls .actions .key {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
+}
+@container mixer (max-width: 290px) {
+  .controls .actions {
+    grid-template-columns: 36px 36px 0.83fr 1fr 1.19fr;
+    gap: 4px;
+  }
+  .controls .actions .key {
+    font-size: 11px;
+  }
+}
+.rhythm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.rh-voices {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.rh-voices button.key {
+  height: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  padding: 0;
+}
+.rh-voices i {
+  width: 15px;
+  height: 5px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #0001;
+}
+.rh-voices [aria-pressed='true'] {
+  background: #292a2c;
+  box-shadow: var(--pressed);
+  color: #fff;
+}
+.rh-scope {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  min-width: 0;
+  gap: 10px;
+  padding: 12px 18px 12px 10px;
+  background: radial-gradient(ellipse at 30%, #303336, #17191b);
+  border-radius: 16px;
+  color: #f6f7f5;
+  box-shadow:
+    inset 0 3px 6px #0008,
+    0 1px 1px white;
+}
+.rh-scope > svg {
+  width: 55%;
+  height: auto;
+  max-height: 206px;
+}
+.rh-audition {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  font: 500 13px var(--mono);
+  letter-spacing: 0.025em;
+}
+.rh-audition span {
+  color: #b4b6b5;
+}
+.rh-audition strong {
+  font-size: clamp(22px, 6.8vw, 32px);
+  line-height: 1.3;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--voice);
+}
+.rh-audition .key {
+  height: 41px;
+  margin-top: 8px;
+  color: #171719;
+  font: 700 14px/1 system-ui;
+  gap: 6px;
+}
+.rh-ranges label {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 24px;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.rh-ranges b {
+  text-align: right;
+  font: 500 15px var(--mono);
+}
+.dialog-content .rh-ranges input[type='range'] {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  height: 40px;
+  accent-color: #272829;
+  background: none;
+  cursor: pointer;
+}
+.rh-foot {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 12px;
+}
+@media (max-width: 500px) {
+  dialog .dialog-content:has(.rhythm) {
+    padding: 17px;
+    gap: 16px;
+  }
+  .rhythm {
+    gap: 12px;
+  }
+  .rh-voices button.key {
+    font-size: 11px;
+  }
+  .rh-audition .key {
+    font-size: 13px;
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .rh-scope {
+    padding: 10px;
+    gap: 5px;
+  }
+  .rh-scope > svg {
+    width: 56%;
+  }
+}
