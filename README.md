@@ -13,6 +13,8 @@ The Solar Drift link opens an eight-bar track you can edit. Change the bass line
 
 ## Make a music video
 
+[![The fifth bar of Solar Drift shown in Orbit, Bloom and Echo](docs/clip-styles.jpg)](https://escapist001.github.io/pulsefold/?view=clip#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw)
+
 [Open Solar Drift in the video editor](https://escapist001.github.io/pulsefold/?view=clip#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw). Pick **Echo**, jump to bar **5** and press **Play** to see how the lines respond to the bass. Try **9:16**, add your name under **Artist**, then choose **Download video**. Pause on a frame you like to save a **PNG** cover.
 
 **Video** on the toolbar works with your own music too. Choose 1, 2, 4 or 8 bars in **Loop** mode. **Song** renders the full arrangement. The browser combines the animation and 48 kHz stereo mix into an MP4 or WebM, depending on codec support. Keep the tab open for browsers that record in real time. Your track stays on your device.

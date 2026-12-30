@@ -13,6 +13,8 @@
 
 ## Сделай клип
 
+[![Пятый такт Solar Drift в стилях «Орбита», «Цветение» и «Эхо»](clip-styles.jpg)](https://escapist001.github.io/pulsefold/?view=clip#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw)
+
 [Открой Solar Drift в редакторе клипа](https://escapist001.github.io/pulsefold/?view=clip#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw). Выбери **Эхо**, нажми на такт **5** и включи воспроизведение. Посмотри, как линии реагируют на бас. Попробуй кадр **9:16**, подпиши клип в поле **Автор** и нажми **Скачать клип**. Любой кадр можно сохранить в **PNG** для обложки.
 
 Кнопка **Клип** на панели открывает редактор с твоей музыкой. В режиме **Цикл** выбери 1, 2, 4 или 8 тактов. В режиме **Трек** в клип попадёт вся аранжировка. [Видео](../src/clipVideo.ts) со стереозвуком 48 кГц собирается прямо на устройстве. Через WebCodecs я привязал каждый кадр к позиции в аудиодорожке. Если браузер пишет видео в реальном времени, оставь вкладку открытой до конца записи. Формат MP4 или WebM зависит от браузера.
