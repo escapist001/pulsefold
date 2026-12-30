@@ -11,6 +11,12 @@
 
 The Solar Drift link opens an eight-bar track you can edit. Change the bass line and send your version to another musician as a link or QR code. I built the synth with the Web Audio API and encoded the notes, mix and arrangement in the URL so the browser can play it without downloading a recording.
 
+## Make a music video
+
+[Open Solar Drift in the video editor](https://escapist001.github.io/pulsefold/?view=clip#AgBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnSIAAUOBR0NKw05D0cPVh9kHw). Pick **Echo**, jump to bar **5** and press **Play** to see how the lines respond to the bass. Try **9:16**, add your name under **Artist**, then choose **Download video**. Pause on a frame you like to save a **PNG** cover.
+
+**Video** on the toolbar works with your own music too. Choose 1, 2, 4 or 8 bars in **Loop** mode. **Song** renders the full arrangement. The browser combines the animation and 48 kHz stereo mix into an MP4 or WebM, depending on codec support. Keep the tab open for browsers that record in real time. Your track stays on your device.
+
 ## Record a loop
 
 1. Open [Solar Drift](https://escapist001.github.io/pulsefold/#AQBwDgACC1oAAgECAQIQQhBGAAACAAIAQgASNAAgICBgISRhIE0AQhAEEAIQEgQ-ABAIEEhAgBBCU29sYXIgRHJpZnQ) and press **Space**. Each turn of the wheel is one bar. Drag across a ring to write notes or hold a pad to add an accent.
@@ -75,6 +81,7 @@ The audio clock drives playback and the display. I schedule notes slightly ahead
 | [Interaction](src/Sequencer.tsx) | A drag creates one undo entry. The grid accepts arrow keys and Enter. Sliders and knobs also work from the keyboard. |
 | [3D instrument](src/turntable.ts) | Three.js builds curved keycaps, a lathed case and instanced posts. Small textures load first. A script generates [two 4096 × 4096 material maps](scripts/materials.mjs). |
 | [Export](src/export.ts) | A worker wraps ringing notes into the start of the WAV loop and writes Type 1 MIDI. |
+| [Music video](src/clipVideo.ts) | [Canvas](src/clipArt.ts) draws each frame from the score and the stereo mix. WebCodecs and Mediabunny encode it with timestamps tied to the audio clock. MediaRecorder handles real-time capture on other browsers. |
 | [Sharing](src/poster.ts) | A versioned binary format packs four steps per byte. Canvas draws the audible rhythm and a QR code for the editable score. |
 | [Offline support](scripts/offline.mjs) | Each build generates a versioned service worker that caches the app, worker and presets. High-resolution textures are optional. |
 

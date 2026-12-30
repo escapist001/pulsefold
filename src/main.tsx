@@ -1,6 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BookOpen, Download, Share2, ArrowUpRight, Check, HardDrive, MousePointer2 } from 'lucide-react'
+import {
+  BookOpen,
+  Download,
+  Share2,
+  ArrowUpRight,
+  Check,
+  HardDrive,
+  MousePointer2,
+  Clapperboard,
+} from 'lucide-react'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
 import { createHistory } from './history.ts'
@@ -9,6 +18,7 @@ import { Engine } from './audio.ts'
 import type { Bank, Song, Track } from './types.ts'
 import { Panel } from './Panel.tsx'
 import { RhythmDialog } from './RhythmDialog.tsx'
+import { ClipDialog } from './ClipDialog.tsx'
 import { MelodyDialog } from './MelodyDialog.tsx'
 import { Sequencer, type Translate } from './Sequencer.tsx'
 import { Bounce, Share, Guide } from './dialogs.tsx'
@@ -25,12 +35,13 @@ function read(key: string) {
     return null
   }
 }
+const openClip = new URLSearchParams(location.search).get('view') === 'clip'
 const shared = decodeSong(location.hash.slice(1))
 const initial = shared ?? decodeSong(read(draft) ?? '') ?? presets[0]
 const history = createHistory(initial)
 const audio = new Engine(() => history.song)
 const position = () => audio.position()
-type Dialog = 'export' | 'guide' | 'share' | 'library' | 'import' | 'rhythm' | 'melody' | null
+type Dialog = 'export' | 'guide' | 'share' | 'library' | 'import' | 'rhythm' | 'melody' | 'clip' | null
 
 function App() {
   const [song, showSong] = useState(initial)
@@ -51,7 +62,7 @@ function App() {
     return () => window.clearInterval(timer)
   }, [playing, count])
   const [recording, setRecording] = useState(false)
-  const [dialog, setDialog] = useState<Dialog>(null)
+  const [dialog, setDialog] = useState<Dialog>(openClip ? 'clip' : null)
   const [master, setMaster] = useState(80)
   const [accent, setAccent] = useState(false)
   const [saved, setSaved] = useState<boolean | null>(null)
@@ -71,7 +82,18 @@ function App() {
   useEffect(() => {
     if (count) setRecording(false)
   }, [count])
-  const close = () => setDialog(null)
+  function close() {
+    // Удаляем только команду показа. Ссылка с музыкой и внешние
+    // параметры остаются на месте даже после закрытия диалога по Escape.
+    if (openClip) {
+      const url = new URL(location.href)
+      if (url.searchParams.get('view') === 'clip') {
+        url.searchParams.delete('view')
+        window.history.replaceState(window.history.state, '', url)
+      }
+    }
+    setDialog(null)
+  }
   const sync = useCallback(() => {
     showSong(history.song)
     refresh((v) => v + 1)
@@ -267,6 +289,18 @@ function App() {
             <BookOpen />
             <span>{t('Guide', 'Справка')}</span>
           </button>
+          <button
+            className="clip-button"
+            aria-label={t('Video', 'Клип')}
+            title={t('Music video', 'Музыкальный клип')}
+            onClick={() => {
+              if (started.current) play()
+              setDialog('clip')
+            }}
+          >
+            <Clapperboard />
+            <span>{t('Video', 'Клип')}</span>
+          </button>
           <button className="share" aria-label={t('Share', 'Поделиться')} onClick={() => setDialog('share')}>
             <Share2 />
             <span>{t('Share', 'Поделиться')}</span>
@@ -358,6 +392,7 @@ function App() {
           {notice}
         </div>
       )}
+      {dialog === 'clip' && <ClipDialog {...{ song, master, t, close }} />}
       {dialog === 'melody' && (
         <MelodyDialog
           {...{ song, bank, t, master, close }}
